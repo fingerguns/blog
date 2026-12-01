@@ -103,6 +103,7 @@ import { findBrokenImages, formatBrokenImages } from "./lib/validate-images.mjs"
 import { fetchImageSize } from "./lib/image-size.mjs";
 import { DARK_MAP_RECOLOR_JS } from "./lib/map-dark.mjs";
 import { MAP_TILE_REQUEST_JS } from "./lib/map-tiles.mjs";
+import { VIEWS_ICON_SVG } from "./lib/page-views.mjs";
 import {
   CONTENT_KIND,
   datedItemSort,
@@ -1390,7 +1391,7 @@ const writingViewToggleHtml = `<div class="view-toggle" role="group" aria-label=
 // Expanding clones each item's <template> body into the list item once, with
 // images set to lazy-load so items still hidden by infinite scroll fetch
 // nothing until they are revealed; collapsing only hides those bodies.
-const writingViewToggleScript = `    <script>(function(){var g=document.querySelector('.view-toggle');var list=document.querySelector('.post-list');if(!g||!list)return;var KEY='writing-view';function fill(){list.querySelectorAll(':scope > li').forEach(function(li){if(li.querySelector('.post-feed-entry'))return;var t=li.querySelector('template.post-feed-body');if(!t)return;var d=document.createElement('div');d.className='post-feed-entry';d.appendChild(t.content.cloneNode(true));d.querySelectorAll('img').forEach(function(img){if(!img.hasAttribute('loading'))img.loading='lazy';});li.appendChild(d);});if(window.initPortraitPhotos)window.initPortraitPhotos();views();}var asked=false;function views(){if(asked||!window.fetch)return;asked=true;fetch('/api/views?kind=posts',{credentials:'omit'}).then(function(r){return r.ok?r.json():{};}).then(function(counts){list.querySelectorAll(':scope > li').forEach(function(li){var a=li.querySelector(':scope > a');var rt=li.querySelector('.post-feed-entry .reading-time');if(!a||!rt||rt.querySelector('.post-views'))return;var seg=(a.getAttribute('href')||'').split('/');var n=seg[1]==='posts'&&counts[seg[2]];if(!n)return;var sep=document.createElement('span');sep.setAttribute('aria-hidden','true');sep.textContent=' \u00b7 ';var v=document.createElement('span');v.className='post-views';v.textContent=n.toLocaleString('en-US')+(n===1?' view':' views');rt.append(sep,v);});}).catch(function(){});}function set(v,save){var ex=v==='expanded';if(ex)fill();list.classList.toggle('is-feed',ex);g.querySelectorAll('.view-toggle-btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v?'true':'false');});if(save){try{localStorage.setItem(KEY,v);}catch(e){}}}g.hidden=false;g.addEventListener('click',function(e){var b=e.target.closest('.view-toggle-btn');if(b)set(b.dataset.view,true);});var v='collapsed';try{v=localStorage.getItem(KEY)||'collapsed';}catch(e){}set(v,false);}());</script>`;
+const writingViewToggleScript = `    <script>(function(){var VIEWS_ICON=${JSON.stringify(VIEWS_ICON_SVG)};var g=document.querySelector('.view-toggle');var list=document.querySelector('.post-list');if(!g||!list)return;var KEY='writing-view';function fill(){list.querySelectorAll(':scope > li').forEach(function(li){if(li.querySelector('.post-feed-entry'))return;var t=li.querySelector('template.post-feed-body');if(!t)return;var d=document.createElement('div');d.className='post-feed-entry';d.appendChild(t.content.cloneNode(true));d.querySelectorAll('img').forEach(function(img){if(!img.hasAttribute('loading'))img.loading='lazy';});li.appendChild(d);});if(window.initPortraitPhotos)window.initPortraitPhotos();views();}var asked=false;function views(){if(asked||!window.fetch)return;asked=true;fetch('/api/views?kind=posts',{credentials:'omit'}).then(function(r){return r.ok?r.json():{};}).then(function(counts){list.querySelectorAll(':scope > li').forEach(function(li){var a=li.querySelector(':scope > a');var rt=li.querySelector('.post-feed-entry .reading-time');if(!a||!rt||rt.querySelector('.post-views'))return;var seg=(a.getAttribute('href')||'').split('/');var n=seg[1]==='posts'&&counts[seg[2]];if(!n)return;var sep=document.createElement('span');sep.setAttribute('aria-hidden','true');sep.textContent=' \u00b7 ';var v=document.createElement('span');v.className='post-views';v.title=n.toLocaleString('en-US')+(n===1?' view':' views');v.innerHTML=VIEWS_ICON+n.toLocaleString('en-US')+'<span class="visually-hidden"> '+(n===1?'view':'views')+'</span>';rt.append(sep,v);});}).catch(function(){});}function set(v,save){var ex=v==='expanded';if(ex)fill();list.classList.toggle('is-feed',ex);g.querySelectorAll('.view-toggle-btn').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.view===v?'true':'false');});if(save){try{localStorage.setItem(KEY,v);}catch(e){}}}g.hidden=false;g.addEventListener('click',function(e){var b=e.target.closest('.view-toggle-btn');if(b)set(b.dataset.view,true);});var v='collapsed';try{v=localStorage.getItem(KEY)||'collapsed';}catch(e){}set(v,false);}());</script>`;
 
 // Homepage lists (capped at MAX_PER_SECTION)
 const postListHtml = ordered.slice(0, MAX_PER_SECTION).map((p) => renderPostItem(p)).join("\n");
@@ -2816,8 +2817,9 @@ if(wrap.getAttribute('data-view')==='map')start();
 // request (GET /api/views, worker/page-views.mjs) rather than by the Worker
 // rewriting this page, the largest on the site. Loading the archive counts
 // nothing; a count only moves when the note itself is opened. Must stay in
-// step with formatViews in scripts/lib/page-views.mjs.
+// step with viewsHtml in scripts/lib/page-views.mjs.
 const thinkingArchiveViewsScript = `    <script>(function(){
+var VIEWS_ICON=${JSON.stringify(VIEWS_ICON_SVG)};
 var feed=document.querySelector('.microblog-feed');
 if(!feed||!window.fetch)return;
 fetch('/api/views',{credentials:'omit'}).then(function(r){return r.ok?r.json():{};}).then(function(counts){
@@ -2830,7 +2832,7 @@ fetch('/api/views',{credentials:'omit'}).then(function(r){return r.ok?r.json():{
     var sep=document.createElement('span');
     sep.className='post-meta-sep';sep.setAttribute('aria-hidden','true');sep.textContent='\u00b7';
     var v=document.createElement('span');
-    v.className='post-views';v.textContent=n.toLocaleString('en-US')+(n===1?' view':' views');
+    v.className='post-views';v.title=n.toLocaleString('en-US')+(n===1?' view':' views');v.innerHTML=VIEWS_ICON+n.toLocaleString('en-US')+'<span class="visually-hidden"> '+(n===1?'view':'views')+'</span>';
     after.after(sep,v);
   });
 }).catch(function(){});

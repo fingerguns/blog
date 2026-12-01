@@ -12,7 +12,7 @@
  *
  * Any failure here serves the page without a count rather than failing it.
  */
-import { formatViews, isCountableView, permalinkViewPath } from "../scripts/lib/page-views.mjs";
+import { isCountableView, permalinkViewPath, viewsHtml } from "../scripts/lib/page-views.mjs";
 
 const UPSERT_SQL =
   "INSERT INTO page_views (path, views, updated_at) VALUES (?1, 1, ?2) " +
@@ -57,19 +57,19 @@ export async function withViewCount(request, res, env) {
   // A crawler on a page no reader has opened yet: say nothing, not "0 views".
   if (views < 1) return res;
 
-  const label = formatViews(views);
+  const label = viewsHtml(views);
   const rewriter = new HTMLRewriter();
   if (path.startsWith("/posts/")) {
     // Same separator the admin links use when they join this line.
     rewriter.on("article.post > time .reading-time", {
       element(el) {
-        el.append(`<span aria-hidden="true"> · </span><span class="post-views">${label}</span>`, { html: true });
+        el.append(`<span aria-hidden="true"> · </span>${label}`, { html: true });
       },
     });
   } else {
     rewriter.on("article.post p.post-meta", {
       element(el) {
-        el.append(`<span class="post-meta-sep" aria-hidden="true">·</span><span class="post-views">${label}</span>`, {
+        el.append(`<span class="post-meta-sep" aria-hidden="true">·</span>${label}`, {
           html: true,
         });
       },

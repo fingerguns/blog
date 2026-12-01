@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatViews, isCountableView, parseGaPagesCsv, permalinkViewPath } from "./page-views.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { formatViews, isCountableView, parseGaPagesCsv, permalinkViewPath, viewsHtml, VIEWS_ICON_SVG } from "./page-views.mjs";
 
 const headers = (h) => new Headers(h);
 const SAFARI =
@@ -74,4 +76,19 @@ test("parseGaPagesCsv reads a GA4 export and merges slash variants", () => {
 
 test("parseGaPagesCsv refuses a file without the expected columns", () => {
   assert.throws(() => parseGaPagesCsv("Date,Users\n20250101,4\n"), /Page path/);
+});
+
+test("viewsHtml shows the eye then the number, keeping the word for screen readers", () => {
+  assert.equal(
+    viewsHtml(1234),
+    `<span class="post-views" title="1,234 views">${VIEWS_ICON_SVG}1,234<span class="visually-hidden"> views</span></span>`
+  );
+  assert.match(viewsHtml(1), /title="1 view">.*1<span class="visually-hidden"> view<\/span>/);
+  assert.match(VIEWS_ICON_SVG, /aria-hidden="true"/);
+});
+
+test("the archive scripts build the same view-count markup as viewsHtml", () => {
+  const src = readFileSync(fileURLToPath(new URL("../build.mjs", import.meta.url)), "utf8");
+  assert.equal((src.match(/v\.innerHTML=VIEWS_ICON\+n\.toLocaleString\('en-US'\)\+'<span class="visually-hidden"> '/g) || []).length, 2);
+  assert.ok(!/' views'\);rt\.append|v\.textContent=n\.toLocaleString/.test(src), "no plain-text counts left");
 });

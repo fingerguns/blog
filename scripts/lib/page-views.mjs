@@ -61,6 +61,24 @@ export function isCountableView(method, headers) {
   return true;
 }
 
+/**
+ * Lucide's eye, in the text's colour and at its size. A view count is the
+ * eye then the number (the icon leads, as on most sites that show one).
+ */
+export const VIEWS_ICON_SVG =
+  '<svg class="post-views-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
+
+/**
+ * The view count as shown: the eye and the number, with "views" kept for
+ * screen readers and as the hover title. The archive scripts in
+ * scripts/build.mjs build the same markup in the browser.
+ */
+export function viewsHtml(n) {
+  const count = Math.max(0, Math.floor(Number(n) || 0));
+  const word = count === 1 ? "view" : "views";
+  return `<span class="post-views" title="${formatViews(count)}">${VIEWS_ICON_SVG}${count.toLocaleString("en-US")}<span class="visually-hidden"> ${word}</span></span>`;
+}
+
 /** "1 view", "1,234 views". */
 export function formatViews(n) {
   const count = Math.max(0, Math.floor(Number(n) || 0));

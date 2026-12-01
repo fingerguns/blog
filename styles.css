@@ -1261,10 +1261,15 @@ h2 {
 }
 
 /* View count on Writing and Thinking permalinks, written in by the Worker
-   (worker/page-views.mjs). */
+   (worker/page-views.mjs): an eye, then the number. */
 .post-views {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.post-views-icon {
+  margin-right: 0.3em;
+  vertical-align: -0.125em;
 }
 
 /* Admin-only "edit" / "delete" links on a Writing post page (injected
