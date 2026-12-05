@@ -36,6 +36,8 @@ import {
   stripMediaMarkup,
   THINKING_GRID_KINDS,
   THINKING_MEDIA_ICONS,
+  THINKING_DATE_ICON,
+  thinkingDayET,
   thinkingGridItemHtml as thinkingGridItemHtmlShared,
   thinkingGridKind,
   thinkingGridMonthHtml,
@@ -1797,7 +1799,10 @@ const thinkingViewToggleScript = `    <script>(function(){
 var wrap=document.querySelector('.thinking-views');
 if(!wrap)return;
 var viewBtns=document.querySelectorAll('.thinking-view-btn');
-var filterBtns=document.querySelectorAll('.thinking-filter-btn');
+var filterBtns=document.querySelectorAll('.thinking-filter-btn[data-filter]');
+var dateBtn=document.querySelector('.thinking-date-btn');
+var datePanel=document.getElementById('thinking-date-panel');
+var dateEmpty=document.querySelector('.thinking-date-empty');
 var items=document.querySelectorAll('.thinking-grid-item');
 var listEntries=document.querySelectorAll('.microblog-feed .microblog-entry[data-kind]');
 var months=document.querySelectorAll('.thinking-grid-month');
@@ -1827,15 +1832,37 @@ function pathForFilters(){
   }
   return'/thinking/';
 }
+// Date filter: ET days as YYYY-MM-DD, compared as strings against each note's
+// data-date. An empty "to" means the "from" day alone; a backwards range is
+// swapped rather than refused. Kept in the URL as ?from=&to= so a filtered
+// view can be shared, beside the type filter's path segment.
+var dateFrom='',dateTo='';
+var DAY_RE=/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+function dateRange(){
+  if(!dateFrom)return null;
+  var a=dateFrom,b=dateTo||dateFrom;
+  return a<=b?[a,b]:[b,a];
+}
+function dateQuery(){
+  if(!dateFrom)return'';
+  return'?from='+dateFrom+(dateTo&&dateTo!==dateFrom?'&to='+dateTo:'');
+}
+function setDatesFromUrl(){
+  var q=new URLSearchParams(location.search);
+  var f=q.get('from')||'',t=q.get('to')||'';
+  dateFrom=DAY_RE.test(f)?f:'';
+  dateTo=dateFrom&&DAY_RE.test(t)?t:'';
+}
 function syncPath(skipPath){
   if(skipPath)return;
-  var want=pathForFilters();
-  if(location.pathname!==want)history.replaceState(null,'',want);
+  var want=pathForFilters()+dateQuery();
+  if(location.pathname+location.search!==want)history.replaceState(null,'',want);
 }
 function setFiltersFromPath(){
   var fromPath=filterFromPath();
   if(fromPath){kinds.forEach(function(kind){active[kind]=(kind===fromPath);});}
   else{active=defaultFilters();}
+  setDatesFromUrl();
 }
 // One element per call, so its handlers close over their own binding. Inlining
 // this in the drain loop shared a single function-scoped var across every
@@ -1890,10 +1917,26 @@ function scanGridMedia(){
 }
 function applyFilters(){
   var on=anyFilterActive();
+  var range=dateRange();
+  function shows(el){
+    if(on&&!active[el.getAttribute('data-kind')])return false;
+    if(range){var d=el.getAttribute('data-date')||'';if(d<range[0]||d>range[1])return false;}
+    return true;
+  }
   filterBtns.forEach(function(b){var k=b.getAttribute('data-filter');b.setAttribute('aria-pressed',active[k]?'true':'false');});
-  items.forEach(function(el){var k=el.getAttribute('data-kind');el.hidden=on&&!active[k];});
-  listEntries.forEach(function(el){var k=el.getAttribute('data-kind');el.hidden=on&&!active[k];});
+  items.forEach(function(el){el.hidden=!shows(el);});
+  var shown=0;
+  listEntries.forEach(function(el){el.hidden=!shows(el);if(!el.hidden)shown++;});
   months.forEach(function(section){section.hidden=!section.querySelector('.thinking-grid-item:not([hidden])');});
+  if(range){wrap.setAttribute('data-date-from',range[0]);wrap.setAttribute('data-date-to',range[1]);}
+  else{wrap.removeAttribute('data-date-from');wrap.removeAttribute('data-date-to');}
+  if(dateBtn){
+    dateBtn.setAttribute('aria-pressed',range?'true':'false');
+    var tip=range?(range[0]===range[1]?'Showing '+range[0]:'Showing '+range[0]+' to '+range[1]):'Filter by date';
+    dateBtn.title=tip;dateBtn.setAttribute('aria-label',tip);
+  }
+  if(datePanel){datePanel.elements.from.value=dateFrom;datePanel.elements.to.value=dateTo;}
+  if(dateEmpty)dateEmpty.hidden=!(range&&shown===0);
   scanGridMedia();
 }
 function setView(v){
@@ -2013,6 +2056,29 @@ if(filterBtns.length){
   });
   window.addEventListener('popstate',function(){setFiltersFromPath();applyFilters();});
 }else{scanGridMedia();}
+if(dateBtn&&datePanel){
+  function openPanel(open){
+    datePanel.hidden=!open;
+    dateBtn.setAttribute('aria-expanded',open?'true':'false');
+    if(open)datePanel.elements.from.focus();
+  }
+  dateBtn.addEventListener('click',function(){openPanel(datePanel.hidden);});
+  datePanel.addEventListener('change',function(){
+    dateFrom=datePanel.elements.from.value||'';
+    dateTo=dateFrom?(datePanel.elements.to.value||''):'';
+    applyFilters();
+    syncPath();
+  });
+  datePanel.addEventListener('submit',function(e){e.preventDefault();openPanel(false);});
+  datePanel.querySelector('.thinking-date-clear').addEventListener('click',function(){
+    dateFrom='';dateTo='';
+    applyFilters();
+    syncPath();
+    openPanel(false);
+    dateBtn.focus();
+  });
+  datePanel.addEventListener('keydown',function(e){if(e.key==='Escape'){openPanel(false);dateBtn.focus();}});
+}
 }());</script>`;
 
 
@@ -2533,6 +2599,7 @@ const thinkingMapEntries = microblogItems
     kind: thinkingGridKind(item, spotifyThumbnailCache),
     text: stripHtml(item.content_html),
     date: item.date_published,
+    day: thinkingDayET(item.date_published),
     dateText: formatMbDate(item.date_published),
   }));
 
@@ -2650,15 +2717,22 @@ function load(){
 // whenever the markers are rebuilt — one source of truth, no coupling.
 function activeKinds(){
   var on=[];
-  document.querySelectorAll('.thinking-filter-btn').forEach(function(b){
+  document.querySelectorAll('.thinking-filter-btn[data-filter]').forEach(function(b){
     if(b.getAttribute('aria-pressed')==='true')on.push(b.getAttribute('data-filter'));
   });
   return on;
 }
+// The date range lives on the views wrapper (data-date-from/-to, ET days),
+// set by thinkingViewToggleScript, for the same one-source-of-truth reason.
 function postsFor(place){
   var on=activeKinds();
-  if(!on.length)return place.posts;
-  return place.posts.filter(function(p){return on.indexOf(p.kind)>=0;});
+  var from=wrap.getAttribute('data-date-from')||'',to=wrap.getAttribute('data-date-to')||'';
+  return place.posts.filter(function(p){
+    if(on.length&&on.indexOf(p.kind)<0)return false;
+    if(from&&p.day<from)return false;
+    if(to&&p.day>to)return false;
+    return true;
+  });
 }
 function closeOverlay(){
   openPlace=null;
@@ -2801,9 +2875,10 @@ new MutationObserver(function(){
 // Watching aria-pressed rather than listening for clicks keeps this a reaction
 // to the toggle script's committed state instead of a race against it.
 var filterObs=new MutationObserver(function(){drawMarkers();});
-document.querySelectorAll('.thinking-filter-btn').forEach(function(b){
+document.querySelectorAll('.thinking-filter-btn[data-filter]').forEach(function(b){
   filterObs.observe(b,{attributes:true,attributeFilter:['aria-pressed']});
 });
+filterObs.observe(wrap,{attributes:true,attributeFilter:['data-date-from','data-date-to']});
 // A theme swap drops every custom layer; HTML markers survive setStyle, so only
 // the basemap needs re-pointing.
 new MutationObserver(function(){
@@ -2881,7 +2956,20 @@ ${THINKING_GRID_KINDS.map(
   (kind) =>
     `          <button type="button" class="thinking-filter-btn thinking-filter-btn--${kind}" data-filter="${kind}" aria-pressed="false" aria-label="${THINKING_FILTER_LABELS[kind]}">${THINKING_MEDIA_ICONS[kind]}</button>`
 ).join("\n")}
+          <button type="button" class="thinking-filter-btn thinking-date-btn" aria-pressed="false" aria-expanded="false" aria-controls="thinking-date-panel" aria-label="Filter by date" title="Filter by date">${THINKING_DATE_ICON}</button>
         </div>`;
+
+// The date filter's panel: a day or a range, picked with the browser's own
+// date inputs. Leaving "To" empty means just the "From" day. Bounded by the
+// first and last note, in ET like every Thinking date.
+const thinkingDays = microblogItems.map((item) => thinkingDayET(item.date_published)).filter(Boolean).sort();
+const thinkingDatePanelHtml = `      <form class="thinking-date-panel" id="thinking-date-panel" hidden>
+        <label class="thinking-date-field"><span>From</span><input type="date" name="from" min="${thinkingDays[0] || ""}" max="${thinkingDays[thinkingDays.length - 1] || ""}" /></label>
+        <label class="thinking-date-field"><span>To</span><input type="date" name="to" min="${thinkingDays[0] || ""}" max="${thinkingDays[thinkingDays.length - 1] || ""}" /></label>
+        <button type="button" class="thinking-date-clear">Clear</button>
+        <p class="thinking-date-hint">Leave <em>To</em> empty for a single day.</p>
+      </form>
+      <p class="thinking-date-empty" hidden>Nothing posted in those dates.</p>`;
 
 const thinkingArchiveToolbarHtml = `      <div class="thinking-archive-toolbar">
 ${thinkingGridFiltersHtml}
@@ -2890,7 +2978,8 @@ ${thinkingGridFiltersHtml}
         <button type="button" class="thinking-view-btn" data-view-btn="grid" aria-pressed="false" aria-label="Grid view">${THINKING_VIEW_ICONS.grid}</button>
         <button type="button" class="thinking-view-btn" data-view-btn="map" aria-pressed="false" aria-label="Map view">${THINKING_VIEW_ICONS.map}</button>
         </div>
-      </div>`;
+      </div>
+${thinkingDatePanelHtml}`;
 
 function readingGridItemHtml(r, linkUrlFn = readingLinkUrl, genres = []) {
   return readingGridItemHtmlShared(r, coverForReadingEntry(r), linkUrlFn(r), genres);

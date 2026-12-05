@@ -1580,6 +1580,70 @@ a.post-admin-delete:hover {
   opacity: 1;
   background: var(--thinking-delete-bg);
 }
+/* Date filter: the calendar button sits after the type filters and opens a
+   small panel of native date inputs under the toolbar. */
+.thinking-date-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin: -0.75rem 0 1.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: var(--fs-sm);
+}
+.thinking-date-panel[hidden] {
+  display: none;
+}
+.thinking-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+.thinking-date-field input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.3rem 0.45rem;
+  color-scheme: light;
+}
+[data-theme="dark"] .thinking-date-field input {
+  color-scheme: dark;
+}
+.thinking-date-field input:focus {
+  outline: none;
+}
+.thinking-date-clear {
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 0.35rem 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.2em;
+}
+.thinking-date-clear:hover {
+  color: var(--link-hover);
+  text-decoration-color: currentColor;
+}
+.thinking-date-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.thinking-date-empty {
+  color: var(--muted);
+}
+.thinking-views[data-view="map"] .thinking-date-empty {
+  display: none;
+}
 @media (max-width: 480px) {
   .thinking-archive-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;

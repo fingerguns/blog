@@ -83,6 +83,15 @@ export function monthLabelET(iso) {
   }).format(d);
 }
 
+// "2026-07-04", the note's day in ET: the value the Thinking archive's date
+// filter compares (data-date on list entries and grid tiles, `day` on map
+// posts). ISO day strings sort and compare as plain strings.
+export function thinkingDayET(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+}
+
 // Grid thumbnails: which non-photo media (if any) a post's rendered
 // content_html contains, so the text card can show a small icon badge.
 export function thinkingMediaKind(html) {
@@ -116,6 +125,9 @@ export const THINKING_MEDIA_ICONS = {
   text: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" style="fill:var(--text)"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" font-family="Georgia,'Times New Roman',serif" style="fill:var(--bg)">Tt</text></svg>`,
   quote: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" style="fill:var(--text)"/><path transform="translate(6.25 6.6) scale(0.48)" d="M10 6H6.5A2.5 2.5 0 0 0 4 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9C9 17.9 10 15.6 10 12.6V6zm10 0h-3.5A2.5 2.5 0 0 0 14 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9c3.3-1.1 4.3-3.4 4.3-6.4V6z" style="fill:var(--bg)"/></svg>`,
 };
+
+// The Thinking archive's date-filter button, drawn like the type icons above.
+export const THINKING_DATE_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" style="fill:var(--text)"/><rect x="6.5" y="7.5" width="11" height="10" rx="1.4" style="fill:none;stroke:var(--bg);stroke-width:1.6"/><path d="M6.5 10.75h11M9.5 6v3M14.5 6v3" style="fill:none;stroke:var(--bg);stroke-width:1.6;stroke-linecap:round"/><rect x="9" y="12.6" width="2.2" height="2.2" rx=".4" style="fill:var(--bg)"/></svg>`;
 
 export const THINKING_GRID_KINDS = ["photo", "video", "youtube", "spotify", "audio", "text", "quote"];
 
@@ -273,7 +285,7 @@ export function thinkingPostMetaHtml(item, slug) {
 export function thinkingListEntryHtml(item, ctx) {
   const slug = thinkingSlug(item);
   const kind = thinkingGridKind(item, ctx.spotifyThumbnails);
-  return `        <div class="microblog-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-microblog-url="${escHtml(item.url || "")}">
+  return `        <div class="microblog-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-date="${escHtml(thinkingDayET(item.date_published))}" data-microblog-url="${escHtml(item.url || "")}">
           ${item.content_html ? `<div class="microblog-body">${item.content_html}</div>` : ""}${thinkingUnfurlsHtml(item._text, ctx)}
           ${thinkingPostMetaHtml(item, slug)}
         </div>`;
@@ -287,10 +299,11 @@ export function thinkingGridItemHtml(item, ctx) {
   const href = `/thinking/${escHtml(slug)}/`;
   const label = escHtml(formatMbDate(item.date_published));
   const kind = thinkingGridKind(item, spotifyThumbnails);
+  const day = escHtml(thinkingDayET(item.date_published));
   const { src, alt } = imageSrcAltFromHtml(item.content_html);
   if (kind === "photo" && src) {
     const thumb = thinkingGridThumbUrl(src, base);
-    return `          <a class="thinking-grid-item thinking-grid-photo" data-kind="photo" href="${href}" aria-label="${label}">
+    return `          <a class="thinking-grid-item thinking-grid-photo" data-kind="photo" data-date="${day}" href="${href}" aria-label="${label}">
             <img data-src="${escHtml(thumb)}" alt="${escHtml(alt || "Photo")}" width="126" height="126" decoding="async" />
             ${thinkingGridBadgeHtml("photo")}
           </a>`;
@@ -300,12 +313,12 @@ export function thinkingGridItemHtml(item, ctx) {
     const posterKey = videoPosterKeyFromVideoUrl(videoSrc, base);
     if (posterKey && videoPosters[videoSrc]) {
       const thumb = thinkingGridThumbUrl(`${base}/media/${posterKey}`, base);
-      return `          <a class="thinking-grid-item thinking-grid-video" data-kind="video" href="${href}" aria-label="${label}">
+      return `          <a class="thinking-grid-item thinking-grid-video" data-kind="video" data-date="${day}" href="${href}" aria-label="${label}">
             <img data-src="${escHtml(thumb)}" alt="" width="126" height="126" decoding="async" />
             ${thinkingGridBadgeHtml("video")}
           </a>`;
     }
-    return `          <a class="thinking-grid-item thinking-grid-video thinking-grid-video--placeholder" data-kind="video" href="${href}" aria-label="${label}">
+    return `          <a class="thinking-grid-item thinking-grid-video thinking-grid-video--placeholder" data-kind="video" data-date="${day}" href="${href}" aria-label="${label}">
             ${thinkingGridBadgeHtml("video")}
           </a>`;
   }
@@ -314,7 +327,7 @@ export function thinkingGridItemHtml(item, ctx) {
     const cover = spotifyThumbnails[`${spotifyEmbed.type}:${spotifyEmbed.id}`];
     if (cover) {
       const thumb = thinkingGridThumbUrl(cover, base);
-      return `          <a class="thinking-grid-item thinking-grid-spotify" data-kind="spotify" href="${href}" aria-label="${label}">
+      return `          <a class="thinking-grid-item thinking-grid-spotify" data-kind="spotify" data-date="${day}" href="${href}" aria-label="${label}">
             <img data-src="${escHtml(thumb)}" alt="" width="126" height="126" decoding="async" />
             ${thinkingGridBadgeHtml("spotify")}
           </a>`;
@@ -322,7 +335,7 @@ export function thinkingGridItemHtml(item, ctx) {
   }
   if (kind === "youtube") {
     const youtubeId = youtubeIdFromHtml(item.content_html);
-    return `          <a class="thinking-grid-item thinking-grid-youtube" data-kind="youtube" href="${href}" aria-label="${label}">
+    return `          <a class="thinking-grid-item thinking-grid-youtube" data-kind="youtube" data-date="${day}" href="${href}" aria-label="${label}">
             <img data-src="${escHtml(youtubeThumbnailUrl(youtubeId, base))}" alt="" width="126" height="126" decoding="async" />
             ${thinkingGridBadgeHtml("youtube")}
       </a>`;
@@ -331,7 +344,7 @@ export function thinkingGridItemHtml(item, ctx) {
     thinkingSnippet(stripHtml(stripMediaMarkup(item.content_html)), 280) ||
     thinkingFirstCardTitle(item._text, ctx) ||
     "(No text)";
-  return `          <a class="thinking-grid-item thinking-grid-text" data-kind="${escHtml(kind)}" href="${href}" aria-label="${label}">
+  return `          <a class="thinking-grid-item thinking-grid-text" data-kind="${escHtml(kind)}" data-date="${day}" href="${href}" aria-label="${label}">
             <span class="thinking-grid-text-body">${escHtml(snippet)}</span>${thinkingGridBadgeHtml(kind)}
           </a>`;
 }

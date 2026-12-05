@@ -103,6 +103,7 @@ export function groupThinkingByPlace(entries = [], coordsByLabel = {}) {
       date: String(entry.date || ""),
       // Formatted by the caller, which owns the site's ET date formatting.
       dateText: String(entry.dateText || ""),
+      day: String(entry.day || ""),
     });
   }
 
