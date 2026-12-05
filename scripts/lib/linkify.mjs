@@ -15,11 +15,17 @@ export function blueskyHashtagUrl(tag) {
   return `${BSKY_HASHTAG_BASE}${encodeURIComponent(tag)}`;
 }
 
-/** Letters/underscore first; up to 64 tag chars (Bluesky rules). */
-const HASHTAG_BODY = /#([a-zA-Z_][a-zA-Z0-9_]{0,63})/g;
+/**
+ * Up to 64 tag characters (Bluesky's limit), starting with a letter or
+ * underscore. Letters are any script's, not just ASCII, with their combining
+ * marks, so #smør, #café and #東京 are whole tags rather than stopping at the
+ * first accented letter.
+ */
+const TAG = "[\\p{L}_][\\p{L}\\p{M}\\p{N}_]{0,63}";
+const HASHTAG_BODY = new RegExp(`#(${TAG})`, "gu");
 
 /** Hashtag must follow start-of-string or whitespace/open-paren (not mid-word). */
-const HASHTAG_FACET_RE = /(?:^|[\s(])(#[a-zA-Z_][a-zA-Z0-9_]{0,63})/g;
+const HASHTAG_FACET_RE = new RegExp(`(?:^|[\\s(])(#${TAG})`, "gu");
 
 /** Decode the few entities `escHtml` introduces, so we measure the real URL. */
 function decodeHref(href) {
@@ -75,7 +81,7 @@ function facetOverlaps(facets, byteStart, byteEnd) {
 export function addHashtagFacets(text, facets, enc) {
   let m;
   while ((m = HASHTAG_FACET_RE.exec(text)) !== null) {
-    let tagWithHash = m[1].replace(/[^\w#]+$/g, "");
+    let tagWithHash = m[1].replace(/[^\p{L}\p{M}\p{N}_#]+$/gu, "");
     if (tagWithHash.length <= 1) continue;
     const tag = tagWithHash.slice(1);
     if (tag.length > 64) continue;

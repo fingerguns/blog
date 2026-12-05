@@ -147,3 +147,16 @@ test("multiple hashtags each get their own facet", () => {
     ["one", "two", "three"]
   );
 });
+
+test("hashtags take letters from any script, not just ASCII", () => {
+  const out = linkifyHashtags("Fresh #smør and #café, then #東京 and #naïve2");
+  for (const tag of ["smør", "café", "東京", "naïve2"]) {
+    assert.ok(out.includes(`>#${tag}</a>`), tag);
+  }
+  const facets = [];
+  addHashtagFacets("Fresh #smør. (#café)", facets, new TextEncoder());
+  assert.deepEqual(
+    facets.map((f) => [f.features[0].tag, f.index.byteStart, f.index.byteEnd]),
+    [["smør", 6, 12], ["café", 15, 21]]
+  );
+});
