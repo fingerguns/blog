@@ -121,6 +121,10 @@
      Writing post titles and the About page name. 400 is regular, 700 bold;
      the variable fonts take any value between. */
   --fw-title: 450;
+  /* Weight of links in lists: the homepage sections, the /writing/ list,
+     the footer and the older/newer links under a Writing post. Regular, like
+     the body text; colour, no underline and the hover fade mark them. */
+  --fw-link: 400;
   --thinking-delete-bg: #ebe6de;
   /* Raised surfaces (link cards): a step off the page, either theme. */
   --surface: #ece6db;
@@ -986,7 +990,7 @@ h2 {
 .post-list a,
 .link-list a {
   text-decoration: none;
-  font-weight: 500;
+  font-weight: var(--fw-link);
   overflow-wrap: break-word;
   min-width: 0;
 }
@@ -3215,7 +3219,7 @@ footer.site-footer p {
 
 footer.site-footer a {
   color: var(--text);
-  font-weight: 500;
+  font-weight: var(--fw-link);
   text-decoration: underline;
   text-decoration-color: currentColor;
   text-underline-offset: 0.2em;
@@ -3375,7 +3379,7 @@ footer.site-footer code {
 }
 
 .post-pager-title {
-  font-weight: 500;
+  font-weight: var(--fw-link);
   overflow-wrap: break-word;
 }
 
