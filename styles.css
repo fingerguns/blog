@@ -117,6 +117,10 @@
   /* Writing post titles (permalink and the /writing/ feed): three-quarters
      of --fs-2xl, so it sits between --fs-lg and --fs-xl, off the scale. */
   --fs-post-title: calc(var(--fs-2xl) * 0.75);
+  /* Weight of the title look: the site name, page and archive headings,
+     Writing post titles and the About page name. 400 is regular, 700 bold;
+     the variable fonts take any value between. */
+  --fw-title: 500;
   --thinking-delete-bg: #ebe6de;
   /* Raised surfaces (link cards): a step off the page, either theme. */
   --surface: #ece6db;
@@ -193,7 +197,7 @@ a:hover {
 
 .site-title {
   font-size: var(--fs-xl);
-  font-weight: 600;
+  font-weight: var(--fw-title);
   letter-spacing: -0.02em;
   margin: 0 0 0.25rem;
 }
@@ -1264,7 +1268,7 @@ h2 {
 
 .about-text h1 {
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-title);
   letter-spacing: -0.02em;
   margin: 0 0 0.75rem;
 }
@@ -3015,7 +3019,7 @@ html[data-colophon="whitman"] #colophon-whitman {
 .post h1,
 .post-list .post-feed-title {
   font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-weight: var(--fw-title);
   letter-spacing: -0.02em;
   line-height: 1.25;
   margin: 0 0 0.5rem;
