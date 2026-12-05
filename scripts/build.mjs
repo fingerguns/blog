@@ -19,6 +19,7 @@ import { d1Configured, d1Query, loadBlogDataFromD1 } from "./d1-client.mjs";
 import { escHtml, escXml } from "./lib/html.mjs";
 import { SECTION_HINTS } from "./lib/section-hints.mjs";
 import { versionStaticAssetLinks } from "./lib/static-asset-version.mjs";
+import { fontPreloadTag, applySiteFontToHtml, applySiteFontToCss } from "./lib/site-font.mjs";
 import { sectionLabelHtml, sectionTipHtml } from "./lib/section-icons.mjs";
 import { mergeReadingTabIntros } from "./lib/reading-tab-intros.mjs";
 import { thinkingGridThumbUrl, upgradeSpotifyImageUrl, videoFrameUrlFromVideoUrl, videoPosterKeyFromVideoUrl } from "./lib/media-url.mjs";
@@ -869,7 +870,7 @@ ${liveWatermarkMeta}
 ${v.og}
     <link rel="icon" href="../../favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="../../favicon.png" />
-    <link rel="preload" href="/media/fonts/abc-areal/v1/ABCArealVariable.woff2" as="font" type="font/woff2" crossorigin />
+    ${fontPreloadTag()}
     <link rel="stylesheet" href="../../styles.css?v=${cssV}" />
     <link
       rel="alternate"
@@ -1618,7 +1619,7 @@ ${liveWatermarkMeta}
 ${descriptionText ? `    <meta property="og:description" content="${escHtml(descriptionText)}" />\n` : ""}${descriptionMeta}
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
-    <link rel="preload" href="/media/fonts/abc-areal/v1/ABCArealVariable.woff2" as="font" type="font/woff2" crossorigin />
+    ${fontPreloadTag()}
     <link rel="stylesheet" href="styles.css?v=${cssV}" />
     <link
       rel="alternate"
@@ -1735,7 +1736,7 @@ ${ogPath === null ? "" : `    <meta property="og:url" content="${escHtml(site.ur
     <meta property="og:image" content="${escHtml(site.url)}/favicon.png" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
-    <link rel="preload" href="/media/fonts/abc-areal/v1/ABCArealVariable.woff2" as="font" type="font/woff2" crossorigin />
+    ${fontPreloadTag()}
     <link rel="stylesheet" href="/styles.css?v=${cssV}" />
     <script>(function(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t||'dark');}());</script>
     <link
@@ -3271,11 +3272,19 @@ for (const entry of STATIC_ENTRIES) {
 // The copied pages link styles.css and thinking-composer.js without a
 // version; stamp this build's, as the generated pages have (why:
 // scripts/lib/static-asset-version.mjs).
+// They also preload the site font by URL, and styles.css names it in
+// --font-sans: point both at SITE_FONT (scripts/lib/site-font.mjs), so the
+// font is switched in that one place.
 for (const page of ["about", "admin", "colophon", "contact"]) {
   const pagePath = join(outDir, page, "index.html");
   if (existsSync(pagePath)) {
-    writeFileSync(pagePath, versionStaticAssetLinks(readFileSync(pagePath, "utf8"), cssV), "utf8");
+    const html = versionStaticAssetLinks(readFileSync(pagePath, "utf8"), cssV);
+    writeFileSync(pagePath, applySiteFontToHtml(html), "utf8");
   }
+}
+{
+  const cssPath = join(outDir, "styles.css");
+  writeFileSync(cssPath, applySiteFontToCss(readFileSync(cssPath, "utf8")), "utf8");
 }
 
 // The watermark as a response header too, so the live overlay can tell from

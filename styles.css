@@ -1,4 +1,50 @@
-/* Minimal personal blog — black / white, ABC Areal */
+/* Minimal personal blog — black / white, one typeface */
+
+/* The site font is chosen by SITE_FONT in scripts/lib/site-font.mjs, which
+   the build applies to --font-sans below (and to the font preloads). Both
+   fonts' @font-face rules stay here; a browser downloads only the one that
+   --font-sans names, so the other costs nothing. */
+
+/* Schibsted Grotesk (Schibsted, SIL Open Font License 1.1), Fontsource's
+   variable WOFF2s, served from R2 like ABC Areal. Latin and latin-ext are
+   separate files, picked by unicode-range; one variable file per style
+   covers weights 400–900. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/media/fonts/schibsted-grotesk/v1/schibsted-grotesk-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/media/fonts/schibsted-grotesk/v1/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/media/fonts/schibsted-grotesk/v1/schibsted-grotesk-latin-ext-wght-italic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("/media/fonts/schibsted-grotesk/v1/schibsted-grotesk-latin-wght-italic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 
 /* ABC Areal (Dinamo) is a licensed font, self-hosted under a web license for
    rommy.blog. Dinamo's terms forbid putting the font files in a public
@@ -41,6 +87,12 @@
 }
 
 :root {
+  /* Font stacks, one per switchable font; --font-sans picks one. The build
+     rewrites the --font-sans line from SITE_FONT (scripts/lib/site-font.mjs),
+     so change it there, not here. */
+  --font-schibsted-grotesk: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --font-abc-areal: "ABC Areal", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-schibsted-grotesk);
   --bg: #f5f0e8;
   --text: #1a1a1a;
   --muted: #666666;
@@ -104,7 +156,7 @@ html {
 body {
   margin: 0;
   padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 1.5rem) 4rem;
-  font-family: "ABC Areal", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
   color: var(--text);
   background: var(--bg);
@@ -2262,7 +2314,7 @@ a.post-admin-delete:hover {
   line-height: 1.65;
   font-size: var(--fs-md);
   color: var(--muted);
-  font-family: "ABC Areal", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   font-style: italic;
   font-weight: 400;
 }
@@ -2274,7 +2326,7 @@ a.post-admin-delete:hover {
   margin: 0;
   color: var(--muted);
   font-size: var(--fs-md);
-  font-family: "ABC Areal", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   font-style: italic;
   font-weight: 400;
 }
@@ -2289,7 +2341,7 @@ a.post-admin-delete:hover {
   line-height: 1.5;
 }
 .thinking-delete-actions a, .post-delete-actions a {
-  font-family: "ABC Areal", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 500;
   text-decoration: underline;
@@ -2320,7 +2372,7 @@ a.post-admin-delete:hover {
   margin: 0.75rem 0 0;
   font-size: var(--fs-sm);
   color: var(--muted);
-  font-family: "ABC Areal", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   font-style: italic;
   font-weight: 400;
 }
