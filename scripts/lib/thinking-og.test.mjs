@@ -1,9 +1,8 @@
 // Run with: npm test
 //
 // Thinking permalink og:image used to miss native video (the note is a
-// <video>, not an <img>) and fall back to the favicon. Mastodon and
-// Micro.blog unfurl that page, so a missing still made oversized clips
-// look like a text post.
+// <video>, not an <img>) and fall back to the favicon. Mastodon unfurls
+// that page, so a missing still made oversized clips look like a text post.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

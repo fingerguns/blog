@@ -73,10 +73,10 @@ test("reports the most recent run per job", async () => {
 test("a job that has never run is reported rather than omitted", async () => {
   const { db } = freshDb();
   const status = await getJobStatus(db, { days: 7 });
-  const microblog = status.jobs.find((j) => j.job === "syndicate:microblog");
+  const mastodon = status.jobs.find((j) => j.job === "syndicate:mastodon");
 
-  assert.equal(microblog.status, "never");
-  assert.equal(microblog.last_run_at, null);
+  assert.equal(mastodon.status, "never");
+  assert.equal(mastodon.last_run_at, null);
 });
 
 test("a scheduled job that has never run counts as a problem", async () => {
@@ -157,7 +157,6 @@ test("all jobs healthy reports healthy", async () => {
   const { db, insert } = freshDb();
   insert("oura-sync", JOB_STATUS.OK, null, hoursAgo(2));
   insert("rebuild", JOB_STATUS.OK, null, hoursAgo(2));
-  insert("syndicate:microblog", JOB_STATUS.OK, null, hoursAgo(2));
   insert("syndicate:bluesky", JOB_STATUS.OK, null, hoursAgo(2));
   insert("syndicate:mastodon", JOB_STATUS.OK, null, hoursAgo(2));
 

@@ -275,7 +275,7 @@ So after a migration the sweep has two options, neither free: keep a GitHub mirr
 
 **`gh` CLI and `/code-review ultra <PR#>` are GitHub-only.** Day-to-day review flow changes; `gh pr view` has no Forgejo equivalent in this setup. Forgejo has a REST API and a `tea` CLI, but the Claude Code integrations do not speak them. The local `docs-guard.sh` hook is unaffected — it only shells out to plain `git`.
 
-**The `rel="me"` identity chain.** `scripts/d1-client.mjs` (the default footer `links` in `loadBlogDataFromD1()`) renders a GitHub profile link with `rel="me"`, making GitHub an IndieAuth identity. If you ever signed in to webmention.io through it, removing the account can lock you out of the service that receives Writing comments. **Verify webmention.io sign-in through Bluesky, Mastodon, or micro.blog before deleting anything on GitHub** — not after. This is the single most dangerous step in the migration and it has nothing to do with git.
+**The `rel="me"` identity chain.** `scripts/d1-client.mjs` (the default footer `links` in `loadBlogDataFromD1()`) renders a GitHub profile link with `rel="me"`, making GitHub an IndieAuth identity. If you ever signed in to webmention.io through it, removing the account can lock you out of the service that receives Writing comments. **Verify webmention.io sign-in through Bluesky or Mastodon before deleting anything on GitHub** — not after. This is the single most dangerous step in the migration and it has nothing to do with git.
 
 ---
 

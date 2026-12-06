@@ -184,7 +184,6 @@ export function thinkingItemFromRow(p, ctx) {
     _text: p.text || "",
     content_html: thinkingContentHtmlFromRow(p, ctx),
     date_published: p.datetime,
-    url: p.microblog_url || "",
     media_type: p.media_type || "",
     location_label: p.location_label || "",
   };
@@ -303,7 +302,7 @@ export function homeThinkingItemHtml(thinking, item, ctx) {
 export function thinkingListEntryHtml(item, ctx) {
   const slug = thinkingSlug(item);
   const kind = thinkingGridKind(item, ctx.spotifyThumbnails);
-  return `        <div class="microblog-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-date="${escHtml(thinkingDayET(item.date_published))}" data-microblog-url="${escHtml(item.url || "")}">
+  return `        <div class="microblog-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-date="${escHtml(thinkingDayET(item.date_published))}">
           ${item.content_html ? `<div class="microblog-body">${item.content_html}</div>` : ""}${thinkingUnfurlsHtml(item._text, ctx)}
           ${thinkingPostMetaHtml(item, slug)}
         </div>`;

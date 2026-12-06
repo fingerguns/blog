@@ -32,7 +32,7 @@
   var THINKING_SOFT_MAX = 300;
 
   // Quotes: a paragraph whose lines all start with "> " is a quote. rommy.blog
-  // draws it as a blockquote; Bluesky, Mastodon and Micro.blog get “…”. Keep
+  // draws it as a blockquote; Bluesky and Mastodon get “…”. Keep
   // in sync with thinkingQuotesForSyndication in scripts/lib/thinking-html.mjs.
   var QUOTE_LINE_RE = /^[ \t]*>[ \t]?/;
 
@@ -460,14 +460,13 @@
   /** The save result as status text: one line for the site, one per platform that complained. */
   function formatSaveStatus(result) {
     var lines = ["rommy.blog: Posted — it's live now."];
-    if (result.microblogWarning) lines.push(result.microblogWarning);
     if (result.blueskyWarning) {
       lines.push(result.blueskyWarning);
     } else if (result.blueskyCompressed) {
       lines.push("Bluesky: Posted a compressed copy (under 2 MB).");
     }
     if (result.mastodonWarning) lines.push(result.mastodonWarning);
-    var warn = !!(result.microblogWarning || result.blueskyWarning || result.mastodonWarning);
+    var warn = !!(result.blueskyWarning || result.mastodonWarning);
     return { text: lines.join("\n"), warn: warn };
   }
 
@@ -842,7 +841,7 @@
         setWarn("One or more photos are over 5 MB — they will be compressed on upload.");
       } else if (needsBluesky) {
         setWarn(
-          "Bluesky: one or more photos exceed 2 MB. Compressed copies will be sent to Bluesky; rommy.blog and micro.blog keep the originals."
+          "Bluesky: one or more photos exceed 2 MB. Compressed copies will be sent to Bluesky; rommy.blog keeps the originals."
         );
       } else {
         setWarn("");
@@ -867,7 +866,7 @@
       setWarn(
         file.size > MAX_PHOTO_INPUT
           ? "This file is " + formatBytes(file.size) + " (max 25 MB)."
-          : "Audio plays on rommy.blog; Bluesky, Mastodon, and Micro.blog get a link only."
+          : "Audio plays on rommy.blog; Bluesky and Mastodon get a link only."
       );
     });
 
@@ -902,7 +901,7 @@
         file.size > MAX_VIDEO_INPUT
           ? "This file is " + formatBytes(file.size) + " (max 1 GB)."
           : file.size > MAX_VIDEO_VIA_WORKER
-            ? "Plays on rommy.blog. Over 100 MB, so Bluesky, Mastodon, and Micro.blog get a still that links here."
+            ? "Plays on rommy.blog. Over 100 MB, so Bluesky and Mastodon get a still that links here."
             : "MP4 or MOV from iPhone. Plays on rommy.blog; syndication sends native video where the platform allows."
       );
     });
@@ -1024,7 +1023,7 @@
       } catch (err) {
         hideProgress();
         var errMsg = err.message || "Request failed";
-        if (!/^rommy\.blog:|^micro\.blog:|^Bluesky:|^Mastodon:/i.test(errMsg)) {
+        if (!/^rommy\.blog:|^Bluesky:|^Mastodon:/i.test(errMsg)) {
           errMsg = "rommy.blog: " + errMsg;
         }
         showStatus(errMsg, true);

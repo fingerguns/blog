@@ -17,7 +17,6 @@ export const JOB_HEALTH = { OK: "ok", WARN: "warn", BAD: "bad" };
 export const KNOWN_JOBS = [
   { job: "oura-sync", label: "Oura sync", staleAfterHours: 24 },
   { job: "rebuild", label: "Site rebuild", staleAfterHours: 72 },
-  { job: "syndicate:microblog", label: "micro.blog", staleAfterHours: null },
   { job: "syndicate:bluesky", label: "Bluesky", staleAfterHours: null },
   { job: "syndicate:mastodon", label: "Mastodon", staleAfterHours: null },
 ];

@@ -7,7 +7,7 @@
 
 export const CONTENT_COLUMNS = {
   thinking:
-    "slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, microblog_url, location_label",
+    "slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, location_label",
   post: "slug, title, summary, body_html, date, datetime, created_at, updated_at",
   reading: "id, ym, title, url, added_at, cover_url, author",
   favorite: "id, title, url, added_at, cover_url, author",
@@ -39,7 +39,6 @@ export const shapeThinkingRow = (r) => ({
   media_urls: parseMediaUrls(r.media_urls, r.media_url),
   content_html: r.content_html || "",
   datetime: r.datetime,
-  microblog_url: r.microblog_url || "",
   location_label: r.location_label || "",
 });
 

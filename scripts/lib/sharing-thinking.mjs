@@ -1,7 +1,7 @@
 // A Sharing link is published to Thinking the same way it is published to
-// Micro.blog, Bluesky and Mastodon: one post, with the same words, in one
-// more place. handleSharing (worker/update-thinking.js) builds the text once
-// with sharingPostText and sends it to all four.
+// Bluesky and Mastodon: one post, with the same words, in one more place.
+// handleSharing (worker/update-thinking.js) builds the text once with
+// sharingPostText and sends it to all three.
 //
 // Imported by the Worker, so no Node built-ins here.
 

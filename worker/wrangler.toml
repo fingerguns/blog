@@ -105,7 +105,6 @@ crons = ["0 */4 * * *"]
 # Set via: wrangler secret put GITHUB_TOKEN
 # Set via: wrangler secret put PAGES_DEPLOY_HOOK  (Cloudflare Pages deploy hook URL)
 # Set via: wrangler secret put CONTACT_NOTIFY_TO  (optional — where "new Contact message" alerts go)
-# Set via: wrangler secret put MICROBLOG_TOKEN  (micro.blog API token — optional, skipped if absent)
 # Direct video upload (presigned PUT to R2 — optional; falls back to Worker multipart if absent):
 #   wrangler secret put R2_ACCOUNT_ID
 #   wrangler secret put R2_ACCESS_KEY_ID

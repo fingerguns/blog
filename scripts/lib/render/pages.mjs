@@ -29,7 +29,6 @@ export const LIVE_TOKENS = {
   title: "__LIVE_TITLE__",
   og: "__LIVE_OG__",
   slug: "__LIVE_SLUG__",
-  microblogUrl: "__LIVE_MICROBLOG_URL__",
   crumbIso: "__LIVE_CRUMB_ISO__",
   crumbDate: "__LIVE_CRUMB_DATE__",
   body: "__LIVE_BODY__",
@@ -117,7 +116,6 @@ export function thinkingPermalinkParts(item, slug, detailContent, ctx, renderCtx
     title: escHtml(pageTitle),
     og: ogMetaTags(ctx, { type: "article", title: pageTitle, description: og.description, url: pageUrl, image: og.image }),
     slug: escHtml(slug),
-    microblogUrl: escHtml(item.url || ""),
     crumbIso: escHtml(iso),
     crumbDate: escHtml(formatMbDate(iso)),
     body: `${detailContent ? `<div class="microblog-body">${detailContent}</div>` : ""}${thinkingUnfurlsHtml(item._text, renderCtx)}

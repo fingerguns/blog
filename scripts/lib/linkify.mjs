@@ -6,8 +6,8 @@ export const BSKY_HASHTAG_BASE = "https://bsky.app/hashtag/";
 /**
  * Visible length of a bare URL on rommy.blog, after dropping the scheme.
  * Longer addresses end in an ellipsis; the href stays the full URL.
- * Cross-posts are sent unshortened — Micro.blog, Bluesky, and Mastodon
- * clip them in their own clients.
+ * Cross-posts are sent unshortened — Bluesky and Mastodon clip them in
+ * their own clients.
  */
 export const URL_DISPLAY_MAX = 40;
 

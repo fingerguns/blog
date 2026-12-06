@@ -652,7 +652,7 @@ const postAdminActionScript = `    <script>(function(){
       var MODES={
         "delete":{
           action:"delete-post",
-          lead:"Delete this post and its version history from rommy.blog? Cross-posts already sent to Micro.blog, Bluesky, or Mastodon stay up \u2014 take those down yourself.",
+          lead:"Delete this post and its version history from rommy.blog? Cross-posts already sent to Bluesky or Mastodon stay up \u2014 take those down yourself.",
           go:"Delete permanently?",
           working:"Deleting\u2026",
           done:"Deleted. Returning to the archive\u2026",
@@ -762,7 +762,6 @@ const thinkingDeleteConfirmScript = `    <script>(function(){
         var panel=document.getElementById("thinking-delete-panel");
         if(!entry||!panel)return;
         var slug=entry.getAttribute("data-slug");
-        var mbUrl=entry.getAttribute("data-microblog-url")||"";
         var signin=panel.querySelector(".thinking-delete-signin");
         var confirm=panel.querySelector(".thinking-delete-confirm");
         var status=panel.querySelector(".thinking-delete-status");
@@ -788,7 +787,7 @@ const thinkingDeleteConfirmScript = `    <script>(function(){
           if(status){status.hidden=false;status.textContent="Deleting…";status.className="thinking-delete-status";}
           (async function(){
             try{
-              var res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action:"delete-thinking",slug:slug,microblog_url:mbUrl})});
+              var res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action:"delete-thinking",slug:slug})});
               var data={};
               try{data=await res.json();}catch(err){}
               if(!res.ok)throw new Error(data.error||("Delete failed (HTTP "+res.status+")"));
@@ -807,7 +806,7 @@ const thinkingDeleteConfirmScript = `    <script>(function(){
 const thinkingDeletePanelHtml = `      <div id="thinking-delete-panel" class="thinking-delete-panel" hidden>
         <p class="thinking-delete-signin" hidden>Sign in at <a href="/admin/">admin</a> on this device, then open this page again with <code>?delete</code>.</p>
         <div class="thinking-delete-confirm" hidden>
-          <p class="thinking-delete-lead"><em>Delete this post from rommy.blog and Micro.blog? Bluesky too if we saved it when you posted.</em></p>
+          <p class="thinking-delete-lead"><em>Delete this post from rommy.blog? Its Bluesky and Mastodon cross-posts go too, if we saved them when you posted.</em></p>
           <p class="thinking-delete-actions">
             <a href="#" class="thinking-delete-go">Delete permanently?</a>
             ·
@@ -1507,7 +1506,6 @@ const linkDrawersHtml = [
   linkDrawerHtml("Feeds", "feeds-sublist", [
     { label: "Bluesky", url: "https://bsky.app/profile/rommy.nyc", me: true },
     { label: "Mastodon", url: "https://mas.to/@rommy", me: true },
-    { label: "micro.blog", url: "https://rommy.micro.blog/", me: true },
   ]),
   linkDrawerHtml("Other", "other-sublist", [
     { label: "rommy.gha.ly", url: "https://rommy.gha.ly/", note: "photography", me: true },
@@ -2468,7 +2466,7 @@ ${v.og}
 ${gaSnippet}
   </head>
   <body>
-    <article class="post microblog-entry" data-slug="${v.slug}" data-microblog-url="${v.microblogUrl}">
+    <article class="post microblog-entry" data-slug="${v.slug}">
       <nav class="thinking-crumb" aria-label="Breadcrumb">
         <h1 class="site-title"><a href="/">${escHtml(site.title)}</a></h1>
         <div class="thinking-crumb-trail">

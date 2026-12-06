@@ -1,6 +1,7 @@
 -- Run against your live DB to add the thinking_posts table:
 --   wrangler d1 execute rommy-blog-db --file=migrate-thinking-posts.sql --remote
--- Then run: node scripts/migrate-thinking-posts.mjs
+-- (It was followed by a one-time import from the Micro.blog feed,
+-- scripts/migrate-thinking-posts.mjs, removed with the Micro.blog integration.)
 
 CREATE TABLE IF NOT EXISTS thinking_posts (
   slug TEXT PRIMARY KEY,

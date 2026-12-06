@@ -46,7 +46,7 @@ export function stripQuoteMarkers(text) {
 const QUOTE_MARKS_RE = /^["“”«»]/;
 
 /**
- * The note's text as Bluesky, Mastodon and Micro.blog get it: each quote
+ * The note's text as Bluesky and Mastodon get it: each quote
  * paragraph becomes “…”, left alone if the quote already opens with its own quote mark.
  */
 export function thinkingQuotesForSyndication(text) {

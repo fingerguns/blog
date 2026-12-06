@@ -2852,7 +2852,6 @@
 
       function formatSyndicationStatus(result, baseLine) {
         var lines = [baseLine];
-        if (result.microblogWarning) lines.push(result.microblogWarning);
         if (result.blueskyWarning) {
           lines.push(result.blueskyWarning);
         } else if (result.blueskyCompressed) {
@@ -2860,7 +2859,7 @@
         }
         // A shared link that didn't make it into Thinking (addSharingToThinking).
         if (result.thinkingWarning) lines.push(result.thinkingWarning);
-        var warn = !!(result.microblogWarning || result.blueskyWarning || result.thinkingWarning);
+        var warn = !!(result.blueskyWarning || result.thinkingWarning);
         return { text: lines.join("\n"), warn: warn };
       }
 
@@ -3239,7 +3238,7 @@
             var msg = isEdit
               ? "Updated! Live at: " + data.url + " — rebuilding now."
               : "Published! Live at: " + data.url + " — rebuilding now.";
-            if (!isEdit && (data.microblogWarning || data.blueskyWarning)) {
+            if (!isEdit && data.blueskyWarning) {
               var pubFmt = formatSyndicationStatus(data, msg);
               showStatus(status, pubFmt.text, false, !pubFmt.warn, pubFmt.warn);
             } else {

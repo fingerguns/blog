@@ -77,7 +77,6 @@ import {
  *   SHARE_TOKEN           — optional; lets the "Share to rommy.blog" Shortcut add a
  *                           Sharing link (action "sharing" only) without the password
  *   PAGES_DEPLOY_HOOK     — Cloudflare Pages deploy hook URL
- *   MICROBLOG_TOKEN       — Micropub token (optional)
  *   BLUESKY_HANDLE        — Bluesky handle (optional)
  *   BLUESKY_APP_PASSWORD  — Bluesky app password (optional)
  *   MASTODON_ACCESS_TOKEN — Mastodon access token (optional; see /settings/applications)
@@ -98,10 +97,6 @@ import {
  *   Enable public access on the bucket and set MEDIA_PUBLIC_URL in wrangler.toml [vars]
  *
  * Syndication of audio/video (Thinking posts):
- *   micro.blog  — audio and video URLs are passed via Micropub `audio[]` / `video[]` properties,
- *                 so micro.blog and downstream podcast/RSS readers render a native player.
- *                 Video over 100 MB skips `video[]` and posts a permalink (Micro.blog
- *                 would otherwise try to fetch the whole file).
  *   Mastodon    — audio and video files are uploaded as native media attachments (up to 40 MB).
  *                 Falls back to a link-in-text post when the file is too large or unavailable.
  *   Bluesky     — MP4 and MOV (iPhone) video both play natively via Bluesky's video-
@@ -927,10 +922,6 @@ function thinkingBlueskyLinkCard(postUrl, text, mediaType, poster = null) {
   };
 }
 
-function videoExceedsNativeSyndication(size) {
-  return Number(size) > MAX_BLUESKY_VIDEO_BYTES;
-}
-
 async function loadVideoPosterForSyndication(env, videoKey) {
   const posterKey = thinkingVideoPosterKey(videoKey);
   if (!isValidThinkingVideoPosterKey(posterKey) || !env.MEDIA) return null;
@@ -1207,7 +1198,6 @@ async function handleThinking(payload, db, cors, env, ctx) {
     let mediaType = "";
     let uploadedPhotos = [];
     let blueskyCompressed = false;
-    let syndicationPhotos = [];
     // syndicationMedia holds R2 upload metadata for audio/video syndication.
     let syndicationMedia = null;
 
@@ -1215,7 +1205,6 @@ async function handleThinking(payload, db, cors, env, ctx) {
       for (const photo of photos) {
         const uploaded = await uploadPhotoToR2(env, photo, "thinking");
         uploadedPhotos.push(uploaded);
-        syndicationPhotos.push(syndicationPhotoFromUpload(uploaded));
       }
       mediaUrls = uploadedPhotos.map((u) => u.url);
       mediaUrl = mediaUrls[0];
@@ -1246,38 +1235,6 @@ async function handleThinking(payload, db, cors, env, ctx) {
       mediaType = "video";
       // bytes is null for presigned uploads; we'll fetch from R2 when needed.
       syndicationMedia = { url: mediaUrl, bytes: null, mimeType: uploaded.mimeType, key: uploaded.key, size: uploaded.size ?? 0, mediaType: "video", alt: mediaAlt };
-    }
-
-    let microblogUrl = null;
-    let microblogWarning = null;
-    if (env.MICROBLOG_TOKEN) {
-      try {
-        const mbText = mediaType
-          ? thinkingSyndicationTextWithPermalink(outText, postUrl)
-          : outText;
-        if (mediaType === "audio") {
-          // Pass the hosted audio URL via Micropub so micro.blog renders a player.
-          microblogUrl = await postToMicroblog(env.MICROBLOG_TOKEN, mbText, null, mediaUrl, null);
-        } else if (mediaType === "video") {
-          if (videoExceedsNativeSyndication(syndicationMedia?.size)) {
-            // A `video[]` URL would make Micro.blog fetch a file it cannot host.
-            microblogUrl = await postToMicroblog(
-              env.MICROBLOG_TOKEN,
-              thinkingLinkSyndicationText(outText, postUrl, "video")
-            );
-          } else {
-            // Pass the hosted video URL via Micropub so micro.blog renders a player.
-            microblogUrl = await postToMicroblog(env.MICROBLOG_TOKEN, mbText, null, null, mediaUrl);
-          }
-        } else if (mediaType === "image") {
-          microblogUrl = await postToMicroblog(env.MICROBLOG_TOKEN, mbText, syndicationPhotos);
-        } else {
-          microblogUrl = await postToMicroblog(env.MICROBLOG_TOKEN, outText);
-        }
-        await recordSyndicationSuccess(env, "micro.blog");
-      } catch (mbErr) {
-        microblogWarning = await recordServiceFailure(env, "micro.blog", mbErr);
-      }
     }
 
     let blueskyUri = null;
@@ -1355,8 +1312,8 @@ async function handleThinking(payload, db, cors, env, ctx) {
     }
     await dbRun(
       db,
-      `INSERT INTO thinking_posts (slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, microblog_url, bluesky_uri, mastodon_uri, location_label, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO thinking_posts (slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, bluesky_uri, mastodon_uri, location_label, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(slug) DO UPDATE SET
          text = excluded.text,
          media_url = excluded.media_url,
@@ -1364,7 +1321,6 @@ async function handleThinking(payload, db, cors, env, ctx) {
          media_type = excluded.media_type,
          media_urls = excluded.media_urls,
          content_html = excluded.content_html,
-         microblog_url = COALESCE(excluded.microblog_url, thinking_posts.microblog_url),
          bluesky_uri = COALESCE(excluded.bluesky_uri, thinking_posts.bluesky_uri),
          mastodon_uri = COALESCE(excluded.mastodon_uri, thinking_posts.mastodon_uri),
          location_label = COALESCE(excluded.location_label, thinking_posts.location_label),
@@ -1377,7 +1333,6 @@ async function handleThinking(payload, db, cors, env, ctx) {
       mediaUrlsJson,
       contentHtml,
       nowIso,
-      microblogUrl,
       blueskyUri,
       mastodonUrl,
       locationLabel || null,
@@ -1396,7 +1351,6 @@ async function handleThinking(payload, db, cors, env, ctx) {
         text,
         mediaUrl,
         mediaUrls: mediaUrls.length ? mediaUrls : undefined,
-        microblogWarning,
         blueskyWarning,
         blueskyCompressed,
         locationLabel: locationLabel || undefined,
@@ -1413,7 +1367,7 @@ async function handleThinking(payload, db, cors, env, ctx) {
 async function handleListThinking(db, cors) {
   const { results: rows } = await dbAll(
     db,
-    `SELECT slug, text, content_html, media_type, datetime, microblog_url
+    `SELECT slug, text, content_html, media_type, datetime
      FROM thinking_posts
      ORDER BY datetime DESC
      LIMIT 50`
@@ -1422,7 +1376,6 @@ async function handleListThinking(db, cors) {
     slug: row.slug,
     datetime: row.datetime,
     label: thinkingArchiveLabel(row),
-    microblog_url: row.microblog_url || "",
   }));
   return json({ ok: true, items }, 200, cors);
 }
@@ -1449,7 +1402,6 @@ function formatServiceError(service, message) {
 // Syndication outcomes are recorded per service so a failure survives the
 // admin response that reports it — closing the tab used to lose it entirely.
 const SYNDICATION_JOBS = {
-  "micro.blog": "syndicate:microblog",
   Bluesky: "syndicate:bluesky",
   Mastodon: "syndicate:mastodon",
 };
@@ -1507,7 +1459,7 @@ async function prepareBlueskyImage(image, compressedFile = null) {
     return { image: { ...image, ...compressed }, compressed: true };
   } catch {
     throw new Error(
-      "Photo is over Bluesky’s 2 MB limit and could not be compressed. rommy.blog and micro.blog were still updated."
+      "Photo is over Bluesky’s 2 MB limit and could not be compressed. rommy.blog was still updated."
     );
   }
 }
@@ -1620,11 +1572,6 @@ async function encodeJpegFromBitmap(bitmap, width, height, quality) {
   return outBlob.arrayBuffer();
 }
 
-function syndicationPhotoFromUpload(uploaded) {
-  const ext = IMAGE_EXT[uploaded.mimeType] || "jpg";
-  return new File([uploaded.bytes], `photo.${ext}`, { type: uploaded.mimeType });
-}
-
 /**
  * Returns bytes for a media file that was already uploaded to R2.
  * If `uploaded.bytes` is already in memory, returns those directly.
@@ -1650,7 +1597,7 @@ async function getMediaBytesForSyndication(env, uploaded, maxBytes) {
 
 function blueskyImageError(byteLength, status, body) {
   if (byteLength > MAX_BLUESKY_IMAGE_BYTES) {
-    return "Photo is still over the 2 MB limit after compression. rommy.blog and micro.blog were still updated.";
+    return "Photo is still over the 2 MB limit after compression. rommy.blog was still updated.";
   }
   const lower = String(body).toLowerCase();
   if (
@@ -1659,12 +1606,12 @@ function blueskyImageError(byteLength, status, body) {
     lower.includes("maxsize") ||
     lower.includes("blob size")
   ) {
-    return "Photo is too large (Bluesky max is 2 MB). rommy.blog and micro.blog were still updated.";
+    return "Photo is too large (Bluesky max is 2 MB). rommy.blog was still updated.";
   }
   const detail = summarizeApiBody(body);
   return detail
-    ? `Could not upload the photo (${status}: ${detail}). rommy.blog and micro.blog were still updated.`
-    : `Could not upload the photo (HTTP ${status}). rommy.blog and micro.blog were still updated.`;
+    ? `Could not upload the photo (${status}: ${detail}). rommy.blog was still updated.`
+    : `Could not upload the photo (HTTP ${status}). rommy.blog was still updated.`;
 }
 
 function summarizeApiBody(body) {
@@ -1969,88 +1916,6 @@ async function imageAspectRatio(bytes, mimeType) {
   } catch {
     return { width: 1, height: 1 };
   }
-}
-
-async function postToMicroblog(token, content, photoFiles = null, audioUrl = null, videoUrl = null) {
-  const photos = Array.isArray(photoFiles)
-    ? photoFiles.filter(Boolean)
-    : photoFiles
-      ? [photoFiles]
-      : [];
-
-  if (photos.length) {
-    const fd = new FormData();
-    fd.append("h", "entry");
-    if (content) fd.append("content", content);
-    for (let i = 0; i < photos.length; i++) {
-      const photoFile = photos[i];
-      const mimeType = photoFile.type || "image/jpeg";
-      const bytes = await photoFile.arrayBuffer();
-      fd.append(
-        "photo[]",
-        new Blob([bytes], { type: mimeType }),
-        `photo${i + 1}.${IMAGE_EXT[mimeType] || "jpg"}`
-      );
-    }
-
-    const res = await fetch("https://micro.blog/micropub", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: fd,
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(
-        `micropub request failed (${res.status})${summarizeApiBody(err) ? ": " + summarizeApiBody(err) : ""}`
-      );
-    }
-    return micropubPostUrl(res);
-  }
-
-  // Pass hosted audio or video URL via Micropub properties so micro.blog
-  // renders a native player in the feed rather than a plain link.
-  if (audioUrl || videoUrl) {
-    const fd = new FormData();
-    fd.append("h", "entry");
-    if (content) fd.append("content", content);
-    if (audioUrl) fd.append("audio[]", audioUrl);
-    if (videoUrl) fd.append("video[]", videoUrl);
-    const res = await fetch("https://micro.blog/micropub", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: fd,
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(
-        `micropub request failed (${res.status})${summarizeApiBody(err) ? ": " + summarizeApiBody(err) : ""}`
-      );
-    }
-    return micropubPostUrl(res);
-  }
-
-  const res = await fetch("https://micro.blog/micropub", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({ h: "entry", content }),
-  });
-
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(
-      `micropub request failed (${res.status})${summarizeApiBody(err) ? ": " + summarizeApiBody(err) : ""}`
-    );
-  }
-  return micropubPostUrl(res);
-}
-
-function micropubPostUrl(res) {
-  const location = res.headers.get("Location");
-  if (location) return location;
-  return null;
 }
 
 // Waits before each retry of a Bluesky sign-in that failed on Bluesky's side.
@@ -2446,27 +2311,16 @@ async function blueskyCreatePost(accessJwt, did, text, facets, embed) {
 /**
  * Cross-post plain text (Writing, Reading, Sharing) to every configured
  * service. Returns each service's warning on failure and, on success, the
- * address of the new post (`microblogUrl`, `blueskyUri`, `mastodonUrl`), which
+ * address of the new post (`blueskyUri`, `mastodonUrl`), which
  * Sharing stores so deleting a link can delete its cross-posts.
  */
 async function syndicateText(env, content, linkUrl = null) {
-  let microblogWarning = null;
   let blueskyWarning = null;
   let mastodonWarning = null;
-  let microblogUrl = null;
   let blueskyUri = null;
   let mastodonUrl = null;
 
   const linkCard = linkUrl ? await fetchLinkCard(linkUrl) : null;
-
-  if (env.MICROBLOG_TOKEN) {
-    try {
-      microblogUrl = (await postToMicroblog(env.MICROBLOG_TOKEN, content)) || null;
-      await recordSyndicationSuccess(env, "micro.blog");
-    } catch (mbErr) {
-      microblogWarning = await recordServiceFailure(env, "micro.blog", mbErr);
-    }
-  }
 
   if (env.BLUESKY_HANDLE && env.BLUESKY_APP_PASSWORD) {
     try {
@@ -2487,24 +2341,7 @@ async function syndicateText(env, content, linkUrl = null) {
     }
   }
 
-  return { microblogWarning, blueskyWarning, mastodonWarning, microblogUrl, blueskyUri, mastodonUrl };
-}
-
-async function deleteFromMicroblog(token, url) {
-  const res = await fetch("https://micro.blog/micropub", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({ action: "delete", url }),
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(
-      `micropub delete failed (${res.status})${summarizeApiBody(err) ? ": " + summarizeApiBody(err) : ""}`
-    );
-  }
+  return { blueskyWarning, mastodonWarning, blueskyUri, mastodonUrl };
 }
 
 async function deleteFromBluesky(handle, appPassword, uri) {
@@ -2635,7 +2472,7 @@ async function deleteFromMastodon(instanceUrl, accessToken, statusUrl) {
 
 /**
  * Delete one Sharing link (the swipe-to-delete on /sharing/) and its
- * Micro.blog, Bluesky and Mastodon cross-posts, whose addresses handleSharing
+ * Bluesky and Mastodon cross-posts, whose addresses handleSharing
  * saved on the row. Links shared before those addresses were kept have none,
  * so their cross-posts stay up. A cross-post that will not delete is logged
  * to job_runs (the admin Health tab) and reported, but never keeps the link
@@ -2648,7 +2485,7 @@ async function handleDeleteSharing(payload, db, cors, env, ctx) {
   try {
     let row;
     try {
-      row = await dbFirst(db, "SELECT id, microblog_url, bluesky_uri, mastodon_uri FROM linklog WHERE id = ?", id);
+      row = await dbFirst(db, "SELECT id, bluesky_uri, mastodon_uri FROM linklog WHERE id = ?", id);
     } catch {
       // Before migrate-linklog-syndication.sql the columns do not exist.
       row = await dbFirst(db, "SELECT id FROM linklog WHERE id = ?", id);
@@ -2657,14 +2494,6 @@ async function handleDeleteSharing(payload, db, cors, env, ctx) {
 
     const warnings = [];
     const deleted = [];
-    if (row.microblog_url && env.MICROBLOG_TOKEN) {
-      try {
-        await deleteFromMicroblog(env.MICROBLOG_TOKEN, row.microblog_url);
-        deleted.push("micro.blog");
-      } catch (err) {
-        warnings.push(await recordServiceFailure(env, "micro.blog", err, `delete linklog:${id}`));
-      }
-    }
     if (row.bluesky_uri && env.BLUESKY_HANDLE && env.BLUESKY_APP_PASSWORD) {
       try {
         await deleteFromBluesky(env.BLUESKY_HANDLE, env.BLUESKY_APP_PASSWORD, row.bluesky_uri);
@@ -2716,41 +2545,23 @@ async function handleDeleteThinking(payload, db, cors, env, ctx) {
     return json({ error: "Invalid slug" }, 400, cors);
   }
 
-  const microblogUrl =
-    typeof payload.microblog_url === "string" ? payload.microblog_url.trim() : "";
-
   try {
     let row;
     try {
       row = await dbFirst(
         db,
-        "SELECT microblog_url, bluesky_uri, mastodon_uri, linklog_id FROM thinking_posts WHERE slug = ?",
+        "SELECT bluesky_uri, mastodon_uri, linklog_id FROM thinking_posts WHERE slug = ?",
         slug
       );
     } catch {
       // Before migrate-thinking-linklog.sql there is no linklog_id column.
-      row = await dbFirst(db, "SELECT microblog_url, bluesky_uri, mastodon_uri FROM thinking_posts WHERE slug = ?", slug);
+      row = await dbFirst(db, "SELECT bluesky_uri, mastodon_uri FROM thinking_posts WHERE slug = ?", slug);
     }
     if (!row) {
       return json({ error: "Post not found" }, 404, cors);
     }
-    const mbUrl = microblogUrl || row.microblog_url || null;
     const blueskyUri = row.bluesky_uri || null;
     const mastodonUri = row.mastodon_uri || null;
-
-    let microblogWarning = null;
-    if (env.MICROBLOG_TOKEN && mbUrl) {
-      try {
-        await deleteFromMicroblog(env.MICROBLOG_TOKEN, mbUrl);
-      } catch (mbErr) {
-        microblogWarning = await recordServiceFailure(env, "micro.blog", mbErr, "delete");
-      }
-    } else if (env.MICROBLOG_TOKEN && !mbUrl) {
-      microblogWarning = formatServiceWarning(
-        "micro.blog",
-        "No Micro.blog URL for this post — archive may still list it until the feed updates."
-      );
-    }
 
     let blueskyWarning = null;
     let blueskyDeleted = false;
@@ -2798,7 +2609,6 @@ async function handleDeleteThinking(payload, db, cors, env, ctx) {
     return json(
       {
         ok: true,
-        microblogWarning,
         blueskyWarning,
         blueskyDeleted,
         blueskySkipped,
@@ -2875,7 +2685,7 @@ async function handlePost(body, db, cors, env, ctx) {
     }
 
     const postUrl = `${SITE_URL}/posts/${slug}/`;
-    const { microblogWarning, blueskyWarning, mastodonWarning } = await syndicateText(
+    const { blueskyWarning, mastodonWarning } = await syndicateText(
       env,
       `New post: ${cleanTitle}\n\n${postUrl}`,
       postUrl
@@ -2883,7 +2693,7 @@ async function handlePost(body, db, cors, env, ctx) {
 
     await triggerRebuild(env);
 
-    return json({ ok: true, slug, url: postUrl, microblogWarning, blueskyWarning, mastodonWarning }, 200, cors);
+    return json({ ok: true, slug, url: postUrl, blueskyWarning, mastodonWarning }, 200, cors);
   } catch (err) {
     return json({ error: err.message || "Post creation failed" }, 500, cors);
   }
@@ -2930,7 +2740,7 @@ async function handleReading(body, db, cors, env, ctx) {
 
     const affiliateUrl = bookshopAffiliateUrl(entry.url, env.BOOKSHOP_AFFILIATE_ID);
 
-    const { microblogWarning, blueskyWarning, mastodonWarning } = await syndicateText(
+    const { blueskyWarning, mastodonWarning } = await syndicateText(
       env,
       `Now reading: ${entry.title}\n\n${affiliateUrl}`,
       affiliateUrl
@@ -2938,7 +2748,7 @@ async function handleReading(body, db, cors, env, ctx) {
 
     await triggerRebuild(env);
     scheduleReadingTabIntroRefresh(ctx, env, db, "latest", triggerRebuild);
-    return json({ ok: true, entry, microblogWarning, blueskyWarning, mastodonWarning }, 200, cors);
+    return json({ ok: true, entry, blueskyWarning, mastodonWarning }, 200, cors);
   } catch (err) {
     return json({ error: err.message || "Update failed" }, 500, cors);
   }
@@ -3431,7 +3241,7 @@ async function freeThinkingSlug(db, date, canTake) {
  * (handleDeleteSharing, handleDeleteThinking) and the cross-posts once.
  * Returns the note's slug.
  */
-async function addSharingToThinking(db, env, ctx, { linklogId, text, now, microblogUrl, blueskyUri, mastodonUrl }) {
+async function addSharingToThinking(db, env, ctx, { linklogId, text, now, blueskyUri, mastodonUrl }) {
   const nowIso = now.toISOString();
   const slug = await freeThinkingSlug(db, now, () => false);
   const contentHtml = renderThinkingContentHtml(text, null, "", "", SITE_URL, { mediaUrls: [] });
@@ -3443,13 +3253,12 @@ async function addSharingToThinking(db, env, ctx, { linklogId, text, now, microb
   }
   await dbRun(
     db,
-    `INSERT INTO thinking_posts (slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, microblog_url, bluesky_uri, mastodon_uri, location_label, created_at, linklog_id)
-     VALUES (?, ?, NULL, '', NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO thinking_posts (slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, bluesky_uri, mastodon_uri, location_label, created_at, linklog_id)
+     VALUES (?, ?, NULL, '', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
     slug,
     text,
     contentHtml,
     nowIso,
-    microblogUrl || null,
     blueskyUri || null,
     mastodonUrl || null,
     locationLabel || null,
@@ -3522,17 +3331,16 @@ async function handleSharing(body, db, cors, env, ctx) {
 
     const syndicationText = sharingPostText({ title: entry.title, url: entry.url, tags });
 
-    const { microblogWarning, blueskyWarning, mastodonWarning, microblogUrl, blueskyUri, mastodonUrl } =
+    const { blueskyWarning, mastodonWarning, blueskyUri, mastodonUrl } =
       await syndicateText(env, syndicationText, entry.url);
 
     // Kept so deleting the link (delete-sharing) can take its cross-posts
     // down too. A failure here must not fail a link that is already posted.
-    if (linklogId && (microblogUrl || blueskyUri || mastodonUrl)) {
+    if (linklogId && (blueskyUri || mastodonUrl)) {
       try {
         await dbRun(
           db,
-          "UPDATE linklog SET microblog_url = ?, bluesky_uri = ?, mastodon_uri = ? WHERE id = ?",
-          microblogUrl,
+          "UPDATE linklog SET bluesky_uri = ?, mastodon_uri = ? WHERE id = ?",
           blueskyUri,
           mastodonUrl,
           linklogId
@@ -3552,7 +3360,6 @@ async function handleSharing(body, db, cors, env, ctx) {
           linklogId,
           text: syndicationText,
           now,
-          microblogUrl,
           blueskyUri,
           mastodonUrl,
         });
@@ -3564,7 +3371,7 @@ async function handleSharing(body, db, cors, env, ctx) {
 
     await triggerRebuild(env);
     return json(
-      { ok: true, entry, tags, thinkingSlug, microblogWarning, blueskyWarning, mastodonWarning, thinkingWarning },
+      { ok: true, entry, tags, thinkingSlug, blueskyWarning, mastodonWarning, thinkingWarning },
       200,
       cors
     );

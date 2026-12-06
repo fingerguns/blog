@@ -49,7 +49,6 @@ export async function shareLink(url, title = "") {
 /** The cross-posts that didn't go out, as one line each ("Bluesky: …"). */
 export function warningsOf(result) {
   return [
-    ["Micro.blog", result.microblogWarning],
     ["Bluesky", result.blueskyWarning],
     ["Mastodon", result.mastodonWarning],
     ["Thinking", result.thinkingWarning],

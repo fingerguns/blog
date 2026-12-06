@@ -55,7 +55,7 @@ Add Sharing (linklog) topic tags (`tags` column, backing the archive's tag-filte
 wrangler d1 execute rommy-blog-db --file=migrate-linklog-tags.sql --remote
 ```
 
-Record where each Sharing link was cross-posted (`microblog_url`, `bluesky_uri`, `mastodon_uri`), so `delete-sharing` can delete those posts too:
+Record where each Sharing link was cross-posted (`bluesky_uri`, `mastodon_uri`; the migration also adds `microblog_url`, which is no longer used), so `delete-sharing` can delete those posts too:
 
 ```bash
 wrangler d1 execute rommy-blog-db --file=migrate-linklog-syndication.sql --remote
@@ -88,7 +88,6 @@ wrangler secret put LOCATION_API_TOKEN   # Overland iOS — Bearer token for POS
 wrangler secret put SHARE_TOKEN          # optional — Share-menu Shortcut; adds Sharing links only
 wrangler secret put ANTHROPIC_API_KEY   # Reading tab intro copy (Claude Fable)
 wrangler secret put PAGES_DEPLOY_HOOK   # Cloudflare Pages → Settings → Deploy hooks
-wrangler secret put MICROBLOG_TOKEN     # optional
 wrangler secret put BLUESKY_HANDLE        # optional
 wrangler secret put BLUESKY_APP_PASSWORD  # optional
 wrangler secret put MASTODON_ACCESS_TOKEN # optional
@@ -152,7 +151,7 @@ Output directory: `dist`
 | `post` | Publish new writing post |
 | `edit-post` | Edit post (saves version history) |
 | `delete-post` | Delete a published writing post |
-| `delete-thinking` | Delete a Thinking post (Micro.blog, Bluesky if saved, rebuild) |
+| `delete-thinking` | Delete a Thinking post (Bluesky and Mastodon if saved, rebuild) |
 | `fetch-post` | Load post for editing |
 | `reading` | Add reading entry (optional author + cover) |
 | `reading-cover-candidates` | Search Open Library, Apple Books, Google Books for cover art |
@@ -163,7 +162,7 @@ Output directory: `dist`
 | `update-reading-favorite-cover` | Save cover URL and author on a favorite |
 | `delete-reading-favorite` | Delete a curated favorite |
 | `sharing` | Add linklog entry (`title` optional — fetched from the page, else rebuilt from the URL slug; accepts `share_token` in place of `password`) |
-| `delete-sharing` | Delete a linklog entry by `id` and its Micro.blog, Bluesky and Mastodon cross-posts (swipe-to-delete on /sharing/) |
+| `delete-sharing` | Delete a linklog entry by `id` and its Bluesky and Mastodon cross-posts (swipe-to-delete on /sharing/) |
 | `list-drafts` | List all writing drafts |
 | `save-draft` | Create/update draft |
 | `load-draft` | Load draft by id |
