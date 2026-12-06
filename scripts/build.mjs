@@ -21,6 +21,7 @@ import { SECTION_HINTS, NOW_SECTION_HINTS } from "./lib/section-hints.mjs";
 import { versionStaticAssetLinks } from "./lib/static-asset-version.mjs";
 import { fontPreloadTag, applySiteFontToHtml, applySiteFontToCss } from "./lib/site-font.mjs";
 import { sectionLabelHtml, sectionTipHtml } from "./lib/section-icons.mjs";
+import { sectionMoreLinkHtml } from "./lib/render/section-more.mjs";
 import { mergeReadingTabIntros } from "./lib/reading-tab-intros.mjs";
 import { thinkingGridThumbUrl, upgradeSpotifyImageUrl, videoFrameUrlFromVideoUrl, videoPosterKeyFromVideoUrl } from "./lib/media-url.mjs";
 import { fetchLinkUnfurlResult, invalidateUnfurlMisses, unfurlCacheValue } from "./lib/link-unfurl.mjs";
@@ -29,6 +30,7 @@ import { mapWithConcurrency } from "./lib/concurrency.mjs";
 import { nativeVideoUrl, unfurlableUrls, singlePhotoUrl } from "./lib/thinking-html.mjs";
 import {
   hasThinking,
+  homeThinkingItemHtml,
   imageSrcAltFromHtml,
   monthLabelET,
   renderThinkingHtml as renderThinkingHtmlShared,
@@ -1387,11 +1389,10 @@ const sectionHeading = (label, tag, id, actionsHtml = "", { icon = false, hints 
 // by keyboard (styles.css, .section-more). Phones have no hover, so there it
 // always shows. The arrow is the whole visible link; its name for screen
 // readers is "All <section>". Empty when there is no archive to link to.
+// Thinking's arrow is not here but on its note's date row
+// (homeThinkingItemHtml in scripts/lib/render/thinking.mjs).
 const sectionMoreHtml = (label, archive) =>
-  archive
-    ? `        <p class="section-more-row"><a class="section-more" href="${archive}" aria-label="All ${escHtml(String(label).toLowerCase())}" title="All ${escHtml(String(label).toLowerCase())}"><span aria-hidden="true">→</span></a></p>
-`
-    : "";
+  archive ? `        <p class="section-more-row">${sectionMoreLinkHtml(label, archive)}</p>\n` : "";
 
 // /writing/ view toggle: collapsed (date + title, the default) or expanded
 // (every post's body inline, like a feed). Hidden until the script runs, so
@@ -1593,14 +1594,9 @@ const thinkingSection = hasThinking(thinking)
   ? `      <section aria-labelledby="now-heading">
         ${sectionHeading("Thinking", "h2", "now-heading", "", { icon: true })}
         <ol class="post-list"${liveListAttrs("home-thinking")}>
-          <li>
-            <div class="microblog-entry">
-              ${renderThinkingHtml(thinking)}
-              ${latestThinkingItem ? thinkingPostMetaHtml(latestThinkingItem, thinkingSlug(latestThinkingItem)) : ""}
-            </div>
-          </li>
+${homeThinkingItemHtml(thinking, latestThinkingItem, renderCtx)}
         </ol>
-${sectionMoreHtml("Thinking", "/thinking/")}      </section>
+      </section>
 `
   : "";
 

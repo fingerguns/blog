@@ -52,6 +52,7 @@ import { applyReadingFavoritesOverrides } from "../scripts/lib/reading-favorites
 import readingFavoritesOverrides from "../data/reading-favorites.json";
 import {
   hasThinking,
+  homeThinkingItemHtml,
   monthLabelET,
   renderThinkingHtml,
   thinkingGridItemHtml,
@@ -579,14 +580,7 @@ async function homeLists(db, kinds, ctx, linkFor) {
     );
     if (row && hasThinking(row)) {
       const item = thinkingItemFromRow(row, ctx);
-      out["home-thinking"] = `
-          <li>
-            <div class="microblog-entry">
-              ${renderThinkingHtml(row, ctx)}
-              ${thinkingPostMetaHtml(item, thinkingSlug(item))}
-            </div>
-          </li>
-        `;
+      out["home-thinking"] = `\n${homeThinkingItemHtml(row, item, ctx)}\n        `;
     }
   }
   const list = (items) => `\n${items.join("\n")}\n        `;

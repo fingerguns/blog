@@ -20,6 +20,7 @@ import { thinkingGridThumbUrl, videoPosterKeyFromVideoUrl } from "../media-url.m
 import { thinkingSlugFromIso } from "../thinking-slug.mjs";
 import { formatMbDate, stripHtml, linkDomain } from "./format.mjs";
 import { fallbackUnfurlFromUrl, isUnfurlMiss, unfurlHit } from "../link-unfurl.mjs";
+import { sectionMoreLinkHtml } from "./section-more.mjs";
 
 export function firstImageFromHtml(html) {
   const m = String(html || "").match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -277,8 +278,25 @@ export function thinkingPostLocationHtml(item) {
   return `<span class="post-meta-sep" aria-hidden="true">·</span><a class="post-location" href="${escHtml(mapsUrl)}" target="_blank" rel="noopener">${escHtml(label)}</a>`;
 }
 
-export function thinkingPostMetaHtml(item, slug) {
-  return `<p class="post-meta"><time class="post-date" datetime="${escHtml(item.date_published)}"><a href="/thinking/${escHtml(slug)}/">${escHtml(formatMbDate(item.date_published))}</a></time>${thinkingPostLocationHtml(item)}</p>`;
+export function thinkingPostMetaHtml(item, slug, trailingHtml = "") {
+  return `<p class="post-meta"><time class="post-date" datetime="${escHtml(item.date_published)}"><a href="/thinking/${escHtml(slug)}/">${escHtml(formatMbDate(item.date_published))}</a></time>${thinkingPostLocationHtml(item)}${trailingHtml}</p>`;
+}
+
+/**
+ * The homepage's Thinking section: its one note, with the link to the
+ * archive at the right end of the note's date-and-place row rather than on a
+ * row of its own, where under a photo it sat apart from everything. Rendered
+ * by the build and by the live overlay alike, so a note published live keeps
+ * the arrow.
+ */
+export function homeThinkingItemHtml(thinking, item, ctx) {
+  const meta = item ? thinkingPostMetaHtml(item, thinkingSlug(item), sectionMoreLinkHtml("Thinking", "/thinking/")) : "";
+  return `          <li>
+            <div class="microblog-entry">
+              ${renderThinkingHtml(thinking, ctx)}
+              ${meta}
+            </div>
+          </li>`;
 }
 
 /** One note in the /thinking/ list view. */

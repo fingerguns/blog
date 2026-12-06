@@ -756,6 +756,24 @@ h2 {
   }
 }
 
+/* Thinking's arrow sits at the right end of its note's date-and-place row
+   (homeThinkingItemHtml), which is a wrapping flex row; it overrides the
+   row's underlined links and keeps the arrow's size. */
+.microblog-entry .post-meta a.section-more {
+  margin-left: auto;
+  padding: 0 0 0 0.5rem;
+  font-size: var(--fs-lg);
+  line-height: 1;
+  color: var(--muted);
+  text-decoration: none;
+  align-self: center;
+}
+
+.microblog-entry .post-meta a.section-more:hover,
+.microblog-entry .post-meta a.section-more:focus-visible {
+  color: var(--link-hover);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .section-more {
     transition: none;
