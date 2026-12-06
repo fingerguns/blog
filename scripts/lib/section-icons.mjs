@@ -3,15 +3,15 @@
 // (admin/index.html, `.tab-glyph`), so a section looks the same in both
 // places — keep the two in step; so does Current Location (the admin
 // Location tab's pin). Elsewhere is a globe, Working a briefcase and Walking
-// a walk-signal figure (or footprints: WALKING_ICON), which have no admin tab.
+// footprints (or a walk-signal figure: WALKING_ICON), which have no admin tab.
 
 const svg = (paths) =>
   `<svg class="section-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 
-// The Now page's Walking icon, switchable: "walker" is the striding figure of
-// a New York walk signal (drawn for this site: a solid head and thick limbs,
-// unlike the outlined set around it, because the signal's figure is solid);
-// "footprints" is the outlined pair it replaced. Change WALKING_ICON to swap.
+// The Now page's Walking icon, switchable: "footprints" is the outlined pair
+// in use; "walker" is the striding figure of a New York walk signal (drawn
+// for this site: a solid head and thick limbs, since the signal's figure is
+// solid), tried in December 2026 and kept here. Change WALKING_ICON to swap.
 export const WALKING_ICONS = {
   walker: svg(
     '<circle cx="13.5" cy="3.6" r="2" fill="currentColor" stroke="none"/><path d="M12.6 7.6 11 13.6" stroke-width="3.4"/><path d="M11 13.6 8.4 17.2 5.6 20.6M11 13.6l2.9 3.4 1.4 4.4M12.3 8.6l-3 2.2-1.6 2.6M12.6 8.6l2.4 2.6 2.7.9" stroke-width="2.4"/>'
@@ -20,7 +20,7 @@ export const WALKING_ICONS = {
     '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>'
   ),
 };
-export const WALKING_ICON = "walker";
+export const WALKING_ICON = "footprints";
 
 export const SECTION_ICONS = {
   // speech bubble
