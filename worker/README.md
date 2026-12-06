@@ -85,7 +85,7 @@ node scripts/migrate-to-d1.mjs
 cd worker
 wrangler secret put ADMIN_PASSWORD
 wrangler secret put LOCATION_API_TOKEN   # Overland iOS — Bearer token for POST /api/locations
-wrangler secret put SHARE_TOKEN          # optional — Share-menu Shortcut; adds Sharing links only
+wrangler secret put SHARE_TOKEN          # optional — Share-menu Shortcut; adds Sharing links and looks up their titles, nothing else
 wrangler secret put ANTHROPIC_API_KEY   # Reading tab intro copy (Claude Fable)
 wrangler secret put PAGES_DEPLOY_HOOK   # Cloudflare Pages → Settings → Deploy hooks
 wrangler secret put BLUESKY_HANDLE        # optional
@@ -161,7 +161,7 @@ Output directory: `dist`
 | `list-reading-favorites` | List curated reading favorites |
 | `update-reading-favorite-cover` | Save cover URL and author on a favorite |
 | `delete-reading-favorite` | Delete a curated favorite |
-| `sharing` | Add linklog entry (`title` optional — fetched from the page, else rebuilt from the URL slug; accepts `share_token` in place of `password`) |
+| `sharing` | Add linklog entry (`title` optional — fetched from the page, else rebuilt from the URL slug; accepts `share_token` in place of `password`; so does `fetch-title`, which with the token returns the title `sharing` would save) |
 | `delete-sharing` | Delete a linklog entry by `id` and its Bluesky and Mastodon cross-posts (swipe-to-delete on /sharing/) |
 | `list-drafts` | List all writing drafts |
 | `save-draft` | Create/update draft |

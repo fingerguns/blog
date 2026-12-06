@@ -230,7 +230,7 @@ See [`worker/README.md`](worker/README.md) for D1 schema, secrets, and deploy st
 | `MASTODON_ACCESS_TOKEN` | No | Mastodon cross-post |
 | `MASTODON_INSTANCE` | No | Mastodon instance URL (default `https://mas.to`) |
 | `LOCATION_API_TOKEN` | No | Overland GPS ingest (`POST /api/locations`) |
-| `SHARE_TOKEN` | No | "Share to rommy.blog" Shortcut: sent as `share_token` in place of `password`, it is accepted for the `sharing` action only |
+| `SHARE_TOKEN` | No | "Share to rommy.blog" Shortcut: sent as `share_token` in place of `password`, it is accepted for the `sharing` and `fetch-title` actions only |
 | `OURA_ACCESS_TOKEN` | No | Oura Ring Personal Access Token (daily step sync) |
 | `GITHUB_TOKEN` | No | Fallback rebuild trigger |
 
@@ -266,7 +266,7 @@ wrangler deploy
 | `reading-favorite` / `list-reading-favorites` / `delete-reading-favorite` / `update-reading-favorite-cover` | Must Reads entries and their cover art |
 | `sharing` | Add Sharing (linklog) entry. `title` is optional: without one the page's own title is fetched; a page that refuses the fetch (Bloomberg answers 403) gets a title rebuilt from its URL slug (`fallbackUnfurlFromUrl`, which also rejoins split contractions such as `it-s` → it’s), and only a slug that reads as no words leaves the URL as the title. Also accepts `share_token` (`SHARE_TOKEN`) instead of `password`, which is refused for every other action, so a Share-menu Shortcut can add links without holding the admin password |
 | `delete-sharing` | Delete one Sharing link by `id` (the /sharing/ swipe-to-delete) and its Bluesky and Mastodon cross-posts; records a `delete` content change and rebuilds. Returns `deleted` (services cleared) and `warnings` |
-| `fetch-title` | Fetch page title for Sharing |
+| `fetch-title` | Fetch page title for Sharing. Also accepts `share_token`, so the Shortcut can fill its title box before posting; with the token it never fails, and answers with the title `sharing` would save (`sharingTitleForUrl`: the page's own, else one rebuilt from the URL, else the URL) |
 | `refresh-reading-tab-intros` | Regenerate Reading Latest / Must Reads tab intro copy with Claude Fable |
 | `backfill-reading-genres` | Assign genre tags to Must Reads books missing a primary genre (Claude Fable) |
 | `backfill-linklog-tags` | Assign topic tags to Sharing links missing them (Claude Fable) |

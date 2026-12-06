@@ -260,7 +260,8 @@ export default {
     const db = env.DB;
     const clientIp = getClientIp(request);
     // A share token (SHARE_TOKEN) is the one credential that is not the admin
-    // password: it can add a Sharing link and nothing else, so the "Share to
+    // password: it can add a Sharing link, and look up the title that link
+    // would be saved with (fetch-title), and nothing else, so the "Share to
     // rommy.blog" Shortcut never has to carry the admin password.
     const shareToken = typeof payload.share_token === "string" ? payload.share_token : null;
 
@@ -284,7 +285,7 @@ export default {
 
     if (shareToken) {
       if (
-        action !== "sharing" ||
+        (action !== "sharing" && action !== "fetch-title") ||
         !env.SHARE_TOKEN ||
         !verifyAdminPassword(shareToken, env.SHARE_TOKEN)
       ) {
@@ -292,6 +293,14 @@ export default {
         return json({ error: "Invalid share token" }, 401, cors);
       }
       await clearAuthFailures(db, clientIp);
+      if (action === "fetch-title") {
+        // The Shortcut's title box: the title handleSharing would save for
+        // this link if the box came back empty, fallbacks and all.
+        if (typeof payload.url !== "string" || !/^https?:\/\//i.test(payload.url.trim())) {
+          return json({ error: "Missing url" }, 400, cors);
+        }
+        return json({ ok: true, title: await sharingTitleForUrl(payload.url, cors) }, 200, cors);
+      }
       return handleSharing(payload, db, cors, env, ctx);
     }
 
@@ -3270,6 +3279,19 @@ async function addSharingToThinking(db, env, ctx, { linklogId, text, now, bluesk
   return slug;
 }
 
+// The title a Sharing link is saved with when none is given: the page's own
+// (handleFetchTitle), else one rebuilt from its URL (fallbackUnfurlFromUrl),
+// else the address itself.
+async function sharingTitleForUrl(url, cors) {
+  let title = "";
+  try {
+    title = (await (await handleFetchTitle({ url }, cors)).json()).title || "";
+  } catch {
+    title = "";
+  }
+  return title || fallbackUnfurlFromUrl(url.trim())?.title || url.trim();
+}
+
 async function handleSharing(body, db, cors, env, ctx) {
   const { url } = body;
   let { title } = body;
@@ -3283,12 +3305,7 @@ async function handleSharing(body, db, cors, env, ctx) {
   // URL (fallbackUnfurlFromUrl), and only an address that reads as no words
   // is used as its own title.
   if (typeof title !== "string" || !title.trim()) {
-    try {
-      title = (await (await handleFetchTitle({ url }, cors)).json()).title || "";
-    } catch {
-      title = "";
-    }
-    title = title || fallbackUnfurlFromUrl(url.trim())?.title || url;
+    title = await sharingTitleForUrl(url, cors);
   }
 
   const now = new Date();
