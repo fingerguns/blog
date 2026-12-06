@@ -489,11 +489,14 @@ a:hover {
   min-width: 0;
 }
 
+/* Each picker is as wide as its icon, plus its file name once one is
+   chosen (shrinking to an ellipsis if the row runs short), so the empty
+   icons sit together instead of splitting the row into equal shares. */
 .thinking-photo-upload {
   position: relative;
   margin: 0;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
 }
 
 .thinking-photo-input {
@@ -585,6 +588,12 @@ a:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Nothing chosen, nothing said: the icon alone stands for an empty picker,
+   and the label appears only once a file (or "3 photos") fills it. */
+.thinking-photo-name:empty {
+  display: none;
 }
 
 .thinking-photo-previews {

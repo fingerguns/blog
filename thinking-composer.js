@@ -481,19 +481,19 @@
       '<div class="thinking-photo-picker">' +
       '<label for="' + p + '-photo" class="thinking-photo-icon-btn" title="Add photos (up to 4)" aria-label="Add photos (up to 4)">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect><circle cx="9" cy="9" r="2" fill="currentColor"></circle><path fill="currentColor" d="M6 18h12l-4.5-6-2.5 3-2-2.5L6 18z"></path></svg>' +
-      '</label><span class="thinking-photo-name" data-role="photo-name">No photos</span></div></div>' +
+      '</label><span class="thinking-photo-name" data-role="photo-name"></span></div></div>' +
       '<div class="thinking-photo-upload">' +
       '<input id="' + p + '-audio" class="thinking-photo-input" data-role="audio" type="file" accept="audio/mp4,audio/x-m4a,audio/m4a,audio/mpeg,.m4a,.mp3" />' +
       '<div class="thinking-photo-picker">' +
       '<label for="' + p + '-audio" class="thinking-photo-icon-btn" title="Add audio (Voice Memos)" aria-label="Add audio">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"></rect><path fill="none" stroke="currentColor" stroke-width="2" d="M5 11a7 7 0 0 0 14 0"></path><path fill="none" stroke="currentColor" stroke-width="2" d="M12 18v3"></path></svg>' +
-      '</label><span class="thinking-photo-name" data-role="audio-name">No audio</span></div></div>' +
+      '</label><span class="thinking-photo-name" data-role="audio-name"></span></div></div>' +
       '<div class="thinking-photo-upload">' +
       '<input id="' + p + '-video" class="thinking-photo-input" data-role="video" type="file" accept="video/mp4,video/quicktime,video/x-m4v,.mp4,.mov,.m4v" />' +
       '<div class="thinking-photo-picker">' +
       '<label for="' + p + '-video" class="thinking-photo-icon-btn" title="Add video (MP4 or iPhone MOV)" aria-label="Add video">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"></rect><path fill="currentColor" d="M16 10.5l5-3v9l-5-3v-3z"></path></svg>' +
-      '</label><span class="thinking-photo-name" data-role="video-name">No video</span></div></div>' +
+      '</label><span class="thinking-photo-name" data-role="video-name"></span></div></div>' +
       '<div class="thinking-quote-tool">' +
       '<button type="button" class="thinking-photo-icon-btn thinking-quote-btn" data-role="quote" title="Quote selected text" aria-label="Quote selected text">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 6H6.5A2.5 2.5 0 0 0 4 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9C9 17.9 10 15.6 10 12.6V6zm10 0h-3.5A2.5 2.5 0 0 0 14 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9c3.3-1.1 4.3-3.4 4.3-6.4V6z"></path></svg>' +
@@ -772,7 +772,7 @@
     function clearPhotoSelection() {
       photoInput.value = "";
       clearPhotoPreviews();
-      photoName.textContent = "No photos";
+      photoName.textContent = "";
     }
 
     function clearAudioSelection() {
@@ -783,7 +783,7 @@
         URL.revokeObjectURL(audioPreview._objectUrl);
         audioPreview._objectUrl = null;
       }
-      audioName.textContent = "No audio";
+      audioName.textContent = "";
     }
 
     function clearVideoSelection() {
@@ -791,7 +791,7 @@
       videoPreview.hidden = true;
       videoPreview.removeAttribute("src");
       revokeVideoPreviewUrl();
-      videoName.textContent = "No video";
+      videoName.textContent = "";
       videoPosterPromise = null;
       videoStillsState = null;
       postWithoutStills = false;
