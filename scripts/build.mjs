@@ -2446,6 +2446,7 @@ ${liveWatermarkMeta}
     <script>(function(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t||'dark');}());</script>
 ${v.og}
     <link rel="icon" href="/favicon.png" type="image/png" />
+    ${fontPreloadTag()}
     <link rel="stylesheet" href="/styles.css?v=${cssV}" />
 ${gaSnippet}
   </head>

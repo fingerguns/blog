@@ -63,3 +63,25 @@ test("an unknown font is an error, not a silent fallback", () => {
   assert.throws(() => fontPreloadTag("comic-sans"), /Unknown site font/);
   assert.throws(() => applySiteFontToCss(css, "comic-sans"), /Unknown site font/);
 });
+
+test("the blog title's type is set by one rule, so it matches on every page", () => {
+  // Every rule whose selector names .site-title, with its body.
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*\.site-title[^{}]*)\{([^}]*)\}/g)].map((m) => ({
+    selector: m[1].trim().replace(/\s+/g, " "),
+    body: m[2],
+  }));
+  const typeRules = rules.filter((r) => /\b(font(-size|-weight|-family)?|letter-spacing|line-height)\s*:/.test(r.body));
+  assert.deepEqual(
+    typeRules.map((r) => r.selector),
+    [".site-title, .post .site-title"],
+    "only the shared .site-title rule may set the title's font"
+  );
+});
+
+test("every generated page head preloads the site font", () => {
+  const build = readFileSync(join(root, "scripts", "build.mjs"), "utf8");
+  const stylesheetLinks = build.match(/<link rel="stylesheet" href="[./]*styles\.css\?v=\$\{cssV\}" \/>/g) || [];
+  const preloads = build.match(/\$\{fontPreloadTag\(\)\}/g) || [];
+  assert.ok(stylesheetLinks.length > 0);
+  assert.equal(preloads.length, stylesheetLinks.length, "a page head links styles.css without the font preload");
+});
