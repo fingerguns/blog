@@ -475,6 +475,10 @@
       '<form class="thinking-composer-form">' +
       '<label for="' + p + '-text">Thought</label>' +
       '<textarea id="' + p + '-text" class="thinking-composer-text" placeholder="What\'s on your mind? (optional if you add photos, audio, or video)"></textarea>' +
+      '<div class="thinking-photo-previews" data-role="previews" hidden></div>' +
+      '<audio class="thinking-audio-preview" data-role="audio-preview" controls hidden></audio>' +
+      '<video class="thinking-video-preview" data-role="video-preview" controls playsinline hidden></video>' +
+      '<button type="button" class="thinking-composer-secondary" data-role="remove" hidden>Remove media</button>' +
       '<div class="thinking-meta-row"><div class="thinking-media-pickers">' +
       '<div class="thinking-photo-upload">' +
       '<input id="' + p + '-photo" class="thinking-photo-input" data-role="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple />' +
@@ -498,15 +502,13 @@
       '<button type="button" class="thinking-photo-icon-btn thinking-quote-btn" data-role="quote" title="Quote selected text" aria-label="Quote selected text">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 6H6.5A2.5 2.5 0 0 0 4 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9C9 17.9 10 15.6 10 12.6V6zm10 0h-3.5A2.5 2.5 0 0 0 14 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9c3.3-1.1 4.3-3.4 4.3-6.4V6z"></path></svg>' +
       '</button></div>' +
-      '</div><p class="thinking-char-count" data-role="count" aria-live="polite">0 / 300</p></div>' +
+      '</div><div class="thinking-post-group">' +
+      '<p class="thinking-char-count" data-role="count" aria-live="polite">0 / 300</p>' +
+      '<button type="submit" class="thinking-composer-submit" data-role="submit">Post</button>' +
+      '</div></div>' +
       '<p class="thinking-photo-warn" data-role="warn" hidden></p>' +
-      '<div class="thinking-photo-previews" data-role="previews" hidden></div>' +
-      '<audio class="thinking-audio-preview" data-role="audio-preview" controls hidden></audio>' +
-      '<video class="thinking-video-preview" data-role="video-preview" controls playsinline hidden></video>' +
       '<p class="thinking-still-warn" data-role="still-warn" role="status" hidden><span data-role="still-warn-text"></span> ' +
       '<button type="button" data-role="still-retry">Try again</button></p>' +
-      '<button type="button" class="thinking-composer-secondary" data-role="remove" hidden>Remove media</button>' +
-      '<button type="submit" class="thinking-composer-submit" data-role="submit">Save</button>' +
       '<div class="thinking-upload-progress" data-role="progress" hidden>' +
       '<progress max="100" value="0"></progress><p class="thinking-upload-progress-label"></p></div>' +
       '<p class="thinking-composer-status" data-role="status" hidden></p>' +
@@ -552,7 +554,7 @@
     var videoPosterPromise = null;
     // "pending" while the capture runs, then "ok" or "missing"; null with no video.
     var videoStillsState = null;
-    // Set by the first Save that finds no stills, so a second Save posts anyway.
+    // Set by the first Post that finds no stills, so a second Post goes through anyway.
     var postWithoutStills = false;
 
     function showStatus(msg, isErr, isOk, isWarn) {
@@ -954,7 +956,7 @@
           postWithoutStills = true;
           submit.disabled = false;
           showStatus(
-            "No still from this video. Tap Try again, or Save again to post without one and run npm run backfill-video-posters afterwards.",
+            "No still from this video. Tap Try again, or Post again to post without one and run npm run backfill-video-posters afterwards.",
             false,
             false,
             true

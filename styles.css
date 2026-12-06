@@ -356,7 +356,7 @@ a:hover {
   border: 1px solid var(--rule);
   border-radius: 0.25rem;
   padding: 0.65rem 0.75rem;
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.75rem;
 }
 
 /* A text field always matches :focus-visible, even on a click, and its
@@ -456,7 +456,7 @@ a:hover {
 .thinking-char-count {
   margin: 0;
   text-align: right;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -480,11 +480,13 @@ a:hover {
   flex-wrap: wrap;
 }
 
+/* The toolbar, laid out like Bluesky's and Mastodon's: the pickers at the
+   left, larger and spaced apart, and the count beside Post at the right. */
 .thinking-media-pickers {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 1.6rem;
   flex: 1;
   min-width: 0;
 }
@@ -492,6 +494,13 @@ a:hover {
 /* Each picker is as wide as its icon, plus its file name once one is
    chosen (shrinking to an ellipsis if the row runs short), so the empty
    icons sit together instead of splitting the row into equal shares. */
+.thinking-post-group {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-left: auto;
+}
+
 .thinking-photo-upload {
   position: relative;
   margin: 0;
@@ -515,15 +524,15 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 1rem;
+  min-height: 1.375rem;
 }
 
 .thinking-composer .thinking-photo-upload label.thinking-photo-icon-btn {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
+  width: 1.375rem;
+  height: 1.375rem;
   margin: 0;
   padding: 0;
   font-size: inherit;
@@ -544,8 +553,8 @@ a:hover {
 
 .thinking-photo-icon-btn svg {
   display: block;
-  width: 1rem;
-  height: 1rem;
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
 /* Quote button: same look as the photo/audio/video icons, but a <button>. */
@@ -553,14 +562,14 @@ a:hover {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  min-height: 1rem;
+  min-height: 1.375rem;
 }
 
 .thinking-composer button.thinking-quote-btn {
   display: grid;
   place-items: center;
-  width: 1rem;
-  height: 1rem;
+  width: 1.375rem;
+  height: 1.375rem;
   margin: 0;
   padding: 0;
   color: var(--text);
