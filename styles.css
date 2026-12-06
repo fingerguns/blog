@@ -716,45 +716,53 @@ h2 {
   color: var(--link-hover);
 }
 
-/* Homepage: the link to a section's archive, on the right of the heading's
-   row and level with its icon, in the same small capitals as the tooltip's
-   name. The arrow nudges right on hover or focus. */
-.section-head:has(.section-more) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+/* Homepage: the link to a section's archive (sectionMoreHtml in
+   scripts/build.mjs) is a lone arrow under the end of the section's list,
+   right-aligned. Where there is a pointer that can hover, it stays out of
+   sight until the section is hovered or something in it has keyboard focus,
+   and fades in; it nudges right on its own hover or focus. Touch screens
+   cannot hover, so there it is always shown. It is hidden with opacity, not
+   display or visibility, so it stays in the tab order: Tab reaches it, and
+   focus reveals it. */
+.section-more-row {
+  margin: 0.35rem 0 0;
+  text-align: right;
+  line-height: 1;
 }
 
 .section-more {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  display: inline-block;
+  padding: 0.2rem 0 0.2rem 0.5rem;
+  font-size: var(--fs-lg);
   color: var(--muted);
   text-decoration: none;
-}
-
-.section-more-arrow {
-  display: inline-block;
-  margin-left: 0.35em;
-  letter-spacing: 0;
-  transition: transform 0.15s ease;
+  transition: color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }
 
 .section-more:hover,
 .section-more:focus-visible {
   color: var(--link-hover);
-}
-
-.section-more:hover .section-more-arrow,
-.section-more:focus-visible .section-more-arrow {
   transform: translateX(2px);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .section-more {
+    opacity: 0;
+  }
+  section:hover .section-more,
+  section:focus-within .section-more,
+  .section-more:focus {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .section-more-arrow {
+  .section-more {
     transition: none;
+  }
+  .section-more:hover,
+  .section-more:focus-visible {
+    transform: none;
   }
 }
 

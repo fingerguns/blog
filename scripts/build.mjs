@@ -1368,22 +1368,30 @@ if(toggle){
 // homepage's sections show an icon in place of the word — the admin tab's
 // for the four content sections, a globe for Elsewhere (sectionLabelHtml in
 // scripts/lib/section-icons.mjs): the word stays as visually hidden heading
-// text, and the tooltip leads with it. With `archive` (a path), a small
-// "All →" link to that section's archive sits on the right of the heading's
-// row. The label itself is never a link: on a phone, tapping it is how the
-// tooltip opens, and a link there navigated away before it could be read.
-const sectionHeading = (label, tag, id, actionsHtml = "", { icon = false, archive = "", hints = SECTION_HINTS } = {}) => {
+// text, and the tooltip leads with it. A section's archive link is not part of
+// the heading: it sits under the list (sectionMoreHtml). The label itself is
+// never a link: on a phone, tapping it is how the tooltip opens, and a link
+// there navigated away before it could be read.
+const sectionHeading = (label, tag, id, actionsHtml = "", { icon = false, hints = SECTION_HINTS } = {}) => {
   const hint = hints[label];
   const idAttr = id ? ` id="${id}"` : "";
   const tipId = `hint-${String(label).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const hintClass = icon ? "section-hint section-hint-icon" : "section-hint";
   const labelHtml = sectionLabelHtml(label, { icon });
   const hintHtml = `<span class="${hintClass}" tabindex="0" aria-describedby="${tipId}">${labelHtml}</span>`;
-  const moreHtml = archive
-    ? `<a class="section-more" href="${archive}" aria-label="All ${escHtml(String(label).toLowerCase())}">All<span class="section-more-arrow" aria-hidden="true">→</span></a>`
-    : "";
-  return `<div class="section-head"><${tag}${idAttr}>${hintHtml}</${tag}><div class="section-hint-tip" id="${tipId}" role="tooltip">${sectionTipHtml(label, hint, { icon })}</div>${actionsHtml}${moreHtml}</div>`;
+  return `<div class="section-head"><${tag}${idAttr}>${hintHtml}</${tag}><div class="section-hint-tip" id="${tipId}" role="tooltip">${sectionTipHtml(label, hint, { icon })}</div>${actionsHtml}</div>`;
 };
+
+// A homepage section's link to its archive: a lone arrow under the end of
+// its list, out of sight until the section is hovered or the link is reached
+// by keyboard (styles.css, .section-more). Phones have no hover, so there it
+// always shows. The arrow is the whole visible link; its name for screen
+// readers is "All <section>". Empty when there is no archive to link to.
+const sectionMoreHtml = (label, archive) =>
+  archive
+    ? `        <p class="section-more-row"><a class="section-more" href="${archive}" aria-label="All ${escHtml(String(label).toLowerCase())}" title="All ${escHtml(String(label).toLowerCase())}"><span aria-hidden="true">→</span></a></p>
+`
+    : "";
 
 // /writing/ view toggle: collapsed (date + title, the default) or expanded
 // (every post's body inline, like a feed). Hidden until the script runs, so
@@ -1583,7 +1591,7 @@ const homeComposerScript = `    <script>(function(){
 const latestThinkingItem = microblogItems[0];
 const thinkingSection = hasThinking(thinking)
   ? `      <section aria-labelledby="now-heading">
-        ${sectionHeading("Thinking", "h2", "now-heading", "", { icon: true, archive: "/thinking/" })}
+        ${sectionHeading("Thinking", "h2", "now-heading", "", { icon: true })}
         <ol class="post-list"${liveListAttrs("home-thinking")}>
           <li>
             <div class="microblog-entry">
@@ -1592,7 +1600,7 @@ const thinkingSection = hasThinking(thinking)
             </div>
           </li>
         </ol>
-      </section>
+${sectionMoreHtml("Thinking", "/thinking/")}      </section>
 `
   : "";
 
@@ -1641,25 +1649,25 @@ ${homeComposerHtml}
 ${thinkingSection}
 
       <section aria-labelledby="posts-heading">
-        ${sectionHeading("Writing", "h2", "posts-heading", "", { icon: true, archive: hasMorePosts ? "/writing/" : "" })}
+        ${sectionHeading("Writing", "h2", "posts-heading", "", { icon: true })}
         <ol class="post-list" reversed${liveListAttrs("home-writing")}>
 ${postListHtml}
         </ol>
-      </section>
+${sectionMoreHtml("Writing", hasMorePosts ? "/writing/" : "")}      </section>
 
       <section aria-labelledby="reading-heading">
-        ${sectionHeading("Reading", "h2", "reading-heading", "", { icon: true, archive: hasMoreReading ? "/reading/latest/" : "" })}
+        ${sectionHeading("Reading", "h2", "reading-heading", "", { icon: true })}
         <ol class="post-list" reversed${liveListAttrs("home-reading")}>
 ${readingHtml}
         </ol>
-      </section>
+${sectionMoreHtml("Reading", hasMoreReading ? "/reading/latest/" : "")}      </section>
 
       <section aria-labelledby="linklog-heading">
-        ${sectionHeading("Sharing", "h2", "linklog-heading", "", { icon: true, archive: hasMoreLinklog ? "/sharing/" : "" })}
+        ${sectionHeading("Sharing", "h2", "linklog-heading", "", { icon: true })}
         <ol class="post-list" reversed${liveListAttrs("home-linklog")}>
 ${linklogHtml}
         </ol>
-      </section>
+${sectionMoreHtml("Sharing", hasMoreLinklog ? "/sharing/" : "")}      </section>
 
       <section aria-labelledby="links-heading">
         ${sectionHeading("Elsewhere", "h2", "links-heading", "", { icon: true })}
