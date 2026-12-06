@@ -721,7 +721,10 @@ h2 {
    right-aligned. Where there is a pointer that can hover, it stays out of
    sight until the section is hovered or something in it has keyboard focus,
    and fades in; it nudges right on its own hover or focus. Touch screens
-   cannot hover, so there it is always shown. It is hidden with opacity, not
+   cannot hover, so there it is always shown. A script (sectionMoreRevealScript
+   in scripts/build.mjs) marks the section the pointer is level with
+   .is-pointed, so the arrow stays while the mouse is anywhere across the
+   window at that height, not only over the narrow column. It is hidden with opacity, not
    display or visibility, so it stays in the tab order: Tab reaches it, and
    focus reveals it. */
 .section-more-row {
@@ -750,6 +753,7 @@ h2 {
     opacity: 0;
   }
   section:hover .section-more,
+  section.is-pointed .section-more,
   section:focus-within .section-more,
   .section-more:focus {
     opacity: 1;

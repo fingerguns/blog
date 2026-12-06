@@ -1391,6 +1391,15 @@ const sectionHeading = (label, tag, id, actionsHtml = "", { icon = false, hints 
 // readers is "All <section>". Empty when there is no archive to link to.
 // Thinking's arrow is not here but on its note's date row
 // (homeThinkingItemHtml in scripts/lib/render/thinking.mjs).
+// The arrows fade in on section:hover, but a section is only as wide as the
+// text column, and the arrow sits at its right edge: moving the mouse a little
+// past it left the section and hid it again. So on devices that can hover,
+// the section the pointer is level with, anywhere across the window, gets
+// .is-pointed, which reveals its arrow the same way. Only the pointer's
+// height is compared (and rechecked on scroll, since the page moves under a
+// still pointer); nothing is stretched, so no layout changes.
+const sectionMoreRevealScript = `    <script>(function(){if(!window.matchMedia||!matchMedia('(hover: hover) and (pointer: fine)').matches)return;var secs=[].slice.call(document.querySelectorAll('main > section'));if(!secs.length)return;var cur=null,y=-1,raf=0;function pick(){raf=0;var hit=null;if(y>=0){for(var i=0;i<secs.length;i++){var r=secs[i].getBoundingClientRect();if(y>=r.top&&y<=r.bottom){hit=secs[i];break;}}}if(hit===cur)return;if(cur)cur.classList.remove('is-pointed');if(hit)hit.classList.add('is-pointed');cur=hit;}function later(){if(!raf)raf=requestAnimationFrame(pick);}document.addEventListener('mousemove',function(e){y=e.clientY;later();},{passive:true});window.addEventListener('scroll',later,{passive:true});document.documentElement.addEventListener('mouseleave',function(){y=-1;later();});}());</script>`;
+
 const sectionMoreHtml = (label, archive) =>
   archive ? `        <p class="section-more-row">${sectionMoreLinkHtml(label, archive)}</p>\n` : "";
 
@@ -1681,6 +1690,7 @@ ${linkDrawersHtml}
 ${colophonSection}    </main>
     <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;var h=document.documentElement;function set(t){h.setAttribute('data-theme',t);var l=t==='dark'?'Switch to light mode':'Switch to dark mode';b.innerHTML=t==='dark'?'<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>':'<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';b.setAttribute('aria-label',l);b.title=l;localStorage.setItem('theme',t);}set(localStorage.getItem('theme')||'dark');b.addEventListener('click',function(e){e.preventDefault();set(h.getAttribute('data-theme')==='dark'?'light':'dark');});}());</script>
 ${linkDrawersScript}
+${sectionMoreRevealScript}
 ${portraitPhotoToggleScript}
 ${thinkingLightboxScript}
 ${homeComposerScript}
