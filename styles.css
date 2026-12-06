@@ -3173,8 +3173,13 @@ html[data-colophon="whitman"] #colophon-whitman {
   margin: 0 0 1rem;
   line-height: 1.65;
 }
-.now-body h2 {
-  margin-top: 2rem;
+/* Now page sections are headed by icons, like the homepage's
+   (.section-head); the space between sections sits on the head, so the
+   tooltip still hangs just below the icon. The bottom margin restores the
+   homepage's gap, which .post .section-head (the page is an article.post)
+   would otherwise tighten. */
+.now-body .section-head {
+  margin: 2rem 0 0.85rem;
 }
 
 .now-location-label {

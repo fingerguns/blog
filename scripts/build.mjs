@@ -17,7 +17,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { d1Configured, d1Query, loadBlogDataFromD1 } from "./d1-client.mjs";
 import { escHtml, escXml } from "./lib/html.mjs";
-import { SECTION_HINTS } from "./lib/section-hints.mjs";
+import { SECTION_HINTS, NOW_SECTION_HINTS } from "./lib/section-hints.mjs";
 import { versionStaticAssetLinks } from "./lib/static-asset-version.mjs";
 import { fontPreloadTag, applySiteFontToHtml, applySiteFontToCss } from "./lib/site-font.mjs";
 import { sectionLabelHtml, sectionTipHtml } from "./lib/section-icons.mjs";
@@ -1372,8 +1372,8 @@ if(toggle){
 // "All →" link to that section's archive sits on the right of the heading's
 // row. The label itself is never a link: on a phone, tapping it is how the
 // tooltip opens, and a link there navigated away before it could be read.
-const sectionHeading = (label, tag, id, actionsHtml = "", { icon = false, archive = "" } = {}) => {
-  const hint = SECTION_HINTS[label];
+const sectionHeading = (label, tag, id, actionsHtml = "", { icon = false, archive = "", hints = SECTION_HINTS } = {}) => {
+  const hint = hints[label];
   const idAttr = id ? ` id="${id}"` : "";
   const tipId = `hint-${String(label).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const hintClass = icon ? "section-hint section-hint-icon" : "section-hint";
@@ -2224,6 +2224,9 @@ ${linklogAllHtml}
 ${archiveFoot(linklogFilterScript + "\n" + linklogSwipeDeleteScript, { infiniteScroll: false, backToTop: true })}`;
 
 // /now page
+// Section headings as icons, like the homepage's (sectionLabelHtml in
+// scripts/lib/section-icons.mjs), with the Now page's own tooltip lines.
+const nowSectionHeading = (label) => sectionHeading(label, "h2", undefined, "", { icon: true, hints: NOW_SECTION_HINTS });
 const nowMonthYear = new Date().toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "America/New_York" });
 const currentBook = orderedReading[0];
 const nowTodayEt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
@@ -2233,7 +2236,7 @@ const nowMovingHtml = (() => {
   const distanceText = distanceTextFromSteps(ouraSteps.steps);
   const stepsWithDistance = distanceText ? `${stepsText} steps (${distanceText})` : `${stepsText} steps`;
   if (ouraSteps.day === nowTodayEt) {
-    return `        <h2>Walking</h2>
+    return `        ${nowSectionHeading("Walking")}
         <p>${stepsWithDistance} today.</p>
 `;
   }
@@ -2242,7 +2245,7 @@ const nowMovingHtml = (() => {
     month: "long",
     day: "numeric",
   }).format(new Date(`${ouraSteps.day}T12:00:00`));
-  return `        <h2>Walking</h2>
+  return `        ${nowSectionHeading("Walking")}
         <p>${stepsWithDistance} on ${escHtml(dayLabel)}.</p>
 `;
 })();
@@ -2251,7 +2254,7 @@ const nowMapHead = `    <link
       href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css"
       crossorigin="anonymous"
     />`;
-const nowLocationHtml = `        <h2>Current Location</h2>
+const nowLocationHtml = `        ${nowSectionHeading("Current Location")}
         <p class="now-location-label" id="now-location-label"><span id="now-location-status">Loading map…</span></p>
         <div id="now-location-map" class="now-location-map" role="region" aria-label="Current neighborhood map"></div>
 `;
@@ -2405,11 +2408,11 @@ const nowLocationMapScript = `    <script>(function(){
 const nowPageHtml = `${archiveHead("Now", undefined, nowMapHead)}
       <p class="lead">Updated ${escHtml(nowMonthYear)} &middot; Brooklyn, NY &middot; <a href="https://nownownow.com/about" target="_blank" rel="noopener">What's this?</a></p>
       <div class="now-body">
-${hasThinking(thinking) ? `        <h2>Thinking</h2>
+${hasThinking(thinking) ? `        ${nowSectionHeading("Thinking")}
         ${renderThinkingHtml(thinking)}
-` : ""}${currentBook ? `        <h2>Reading</h2>
+` : ""}${currentBook ? `        ${nowSectionHeading("Reading")}
         <p><a href="${escHtml(readingLinkUrl(currentBook))}" target="_blank" rel="noopener">${escHtml(currentBook.title)}</a></p>
-` : ""}        <h2>Working</h2>
+` : ""}        ${nowSectionHeading("Working")}
         <p>Building data agents, skills, semantic layers, and contexts at CircleCI.</p>
 ${nowMovingHtml}${nowLocationHtml}      </div>
 ${archiveFoot(nowLocationMapScript)}`;

@@ -13,3 +13,15 @@ export const SECTION_HINTS = {
   Sharing: "Linklog of recent web finds",
   Elsewhere: "About me, what I'm doing now, and where else you can find me",
 };
+
+/**
+ * The Now page's section tooltips. Thinking and Reading there show one item
+ * each, so they get their own lines rather than the homepage's.
+ */
+export const NOW_SECTION_HINTS = {
+  Thinking: "My latest note",
+  Reading: "The book I'm reading",
+  Working: "What I do for work",
+  Walking: "Steps from my Oura ring",
+  "Current Location": "The neighborhood I'm in, never an exact spot",
+};
