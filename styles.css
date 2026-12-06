@@ -99,9 +99,6 @@
   --rule: #d5cfc4;
   --link: #1a1a1a;
   --link-hover: #444444;
-  /* Underline for links in running text (post bodies, notes, the colophon):
-     about 3.3:1 against the page, where --rule (1.4:1) all but vanished. */
-  --link-underline: #8a8276;
   --max: 40rem;
   --space: 1.5rem;
   /* Type scale: every fixed font-size in this file is one of these steps
@@ -138,7 +135,6 @@
   --rule: #332e26;
   --link: #ece7dc;
   --link-hover: #b3ab9e;
-  --link-underline: #6f675c;
   --thinking-delete-bg: #1e1a14;
   --surface: #221e18;
   --surface-hover: #2b261f;
@@ -2947,20 +2943,27 @@ html.thinking-lightbox-open {
   text-decoration-color: currentColor;
 }
 
-/* Links in running text get an underline you can see: Writing bodies, Thinking
-   notes and the colophon. Classed links inside them (cards, photo tiles,
-   hashtags) keep their own look. Lists, navigation and titles keep the hairline,
-   since where they sit already says they are links. */
+/* Links in running text are underlined in the text's own colour, as on
+   kottke.org: Writing bodies, Thinking notes and the colophon. The muted
+   grey underline this replaced was hard to see on desktop
+   screens, where a thin line in a mid grey is drawn fainter still. The line
+   is 1px (as kottke's is) and thickens on hover, since its colour has
+   nowhere further to go. Classed links inside running text (cards, photo
+   tiles, hashtags) keep their own look. Lists, navigation and titles keep
+   the hairline, since where they sit already says they are links. */
 .body a:not([class]),
 .post-list .microblog-body a:not([class]),
 .microblog-body a:not([class]) {
-  text-decoration-color: var(--link-underline);
-  text-decoration-thickness: 1.5px;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: max(1px, 0.06em);
+  text-underline-offset: 0.2em;
+  transition: color 0.15s ease, text-decoration-thickness 0.15s ease;
 }
 .body a:not([class]):hover,
 .post-list .microblog-body a:not([class]):hover,
 .microblog-body a:not([class]):hover {
   text-decoration-color: currentColor;
+  text-decoration-thickness: max(1.5px, 0.1em);
 }
 
 /* #hashtags read as tags, not as links in the sentence: muted, no underline
