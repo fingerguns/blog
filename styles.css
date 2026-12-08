@@ -3581,3 +3581,43 @@ footer.site-footer code {
     transition: none;
   }
 }
+
+/* ── IndieWeb ───────────────────────────────────────────────────────────────
+   A reply's context line above the note (u-in-reply-to), and the composer's
+   field for it, shown by its Reply button. */
+.reply-context {
+  margin: 0 0 0.5rem;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.reply-context::before {
+  content: "↩ ";
+}
+.reply-context a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.reply-context a:hover {
+  color: var(--link-hover);
+  text-decoration-color: currentColor;
+}
+.thinking-composer input.thinking-reply-input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 0.25rem;
+  padding: 0.45rem 0.75rem;
+  margin: 0 0 0.5rem;
+}
+.thinking-composer input.thinking-reply-input[hidden] {
+  display: none;
+}
+.thinking-composer button.thinking-quote-btn[aria-pressed="true"] {
+  color: var(--link-hover);
+}

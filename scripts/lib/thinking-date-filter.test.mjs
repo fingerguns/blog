@@ -26,7 +26,7 @@ const item = {
 const ctx = { base: "https://rommy.blog", spotifyThumbnails: {}, videoPosters: {} };
 
 test("list entries carry their ET day", () => {
-  assert.match(thinkingListEntryHtml(item, ctx), /class="microblog-entry"[^>]* data-date="2026-12-04"/);
+  assert.match(thinkingListEntryHtml(item, ctx), /class="microblog-entry h-entry"[^>]* data-date="2026-12-04"/);
 });
 
 test("grid tiles carry their ET day", () => {

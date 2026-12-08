@@ -33,9 +33,9 @@ export const renderPostItem = (p, absolute = false, { withBody = false } = {}) =
   const href = absolute ? `/posts/${escHtml(safeSlug(p.slug))}/` : `posts/${escHtml(safeSlug(p.slug))}/`;
   const date = escHtml(toETDate(p));
   const shown = escHtml(formatDayMonthYear(p));
-  return `          <li>
-            <span class="post-date">${shown}</span>
-            <a href="${href}">${escHtml(p.title)}</a>${
+  return `          <li class="h-entry">
+            <span class="post-date"><time class="dt-published" datetime="${date}">${shown}</time></span>
+            <a class="u-url p-name" href="${href}">${escHtml(p.title)}</a>${
               withBody && p.body_html ? `
             <template class="post-feed-body"><h2 class="post-feed-title"><a href="${href}">${escHtml(p.title)}</a></h2><time class="post-feed-time" datetime="${date}"><span>${shown}</span><span class="reading-time">${readingMins(p.body_html)} min read</span></time><div class="body">${p.body_html}</div></template>` : ""
             }
@@ -101,9 +101,9 @@ ${tilesHtml}
 export const renderLinklogItem = (l) => {
   const tagSlugs = Array.isArray(l.tags) ? l.tags.filter(Boolean) : [];
   const tagAttr = tagSlugs.length ? ` data-tags="${escHtml(tagSlugs.join(" "))}"` : "";
-  return `          <li${tagAttr}>
-            <span class="post-date">${escHtml(formatDayMonthYear(l))}</span>
-            <a href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escHtml(stripHashtags(l.title))}</a>
+  return `          <li class="h-entry"${tagAttr}>
+            <span class="post-date"><time class="dt-published" datetime="${escHtml(toETDate(l))}">${escHtml(formatDayMonthYear(l))}</time></span>
+            <a class="u-bookmark-of p-name" href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escHtml(stripHashtags(l.title))}</a>
           </li>`;
 };
 
@@ -143,12 +143,12 @@ export const renderLinklogArchiveItem = (l, cached) => {
   const descHtml = unfurl?.description
     ? `<span class="linklog-card-desc">${escHtml(unfurl.description)}</span>`
     : "";
-  return `          <li${tagAttr}>
-            <a class="linklog-card" href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">
+  return `          <li class="h-entry"${tagAttr}>
+            <a class="linklog-card u-bookmark-of" href="${escHtml(l.url)}" target="_blank" rel="noopener noreferrer">
               ${imageHtml}${nameHtml}
               <span class="linklog-card-body">
-                <span class="linklog-card-meta"><span class="post-date">${escHtml(formatDayMonthYear(l))}</span>${sourceLabel ? ` · ${escHtml(sourceLabel)}` : ""}</span>
-                <span class="linklog-card-title">${escHtml(title)}</span>
+                <span class="linklog-card-meta"><span class="post-date"><time class="dt-published" datetime="${escHtml(toETDate(l))}">${escHtml(formatDayMonthYear(l))}</time></span>${sourceLabel ? ` · ${escHtml(sourceLabel)}` : ""}</span>
+                <span class="linklog-card-title p-name">${escHtml(title)}</span>
                 ${descHtml}
               </span>
             </a>

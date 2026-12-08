@@ -257,7 +257,7 @@ test("a Sharing card for a blocked link keeps its title and names the publicatio
   for (const miss of [false, { miss: "http-403", at: "x" }, null]) {
     const html = renderLinklogArchiveItem(l, miss);
     assert.match(html, / · Reuters</);
-    assert.match(html, /linklog-card-title">DOJ story</);
+    assert.match(html, /linklog-card-title p-name">DOJ story</);
   }
 });
 

@@ -100,7 +100,9 @@ CREATE TABLE IF NOT EXISTS thinking_posts (
   created_at TEXT NOT NULL,
   -- The Sharing link this note publishes (migrate-thinking-linklog.sql);
   -- NULL for every other note.
-  linklog_id INTEGER
+  linklog_id INTEGER,
+  -- The URL this note replies to (migrate-thinking-reply.sql); NULL otherwise.
+  in_reply_to TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_thinking_posts_linklog_id ON thinking_posts (linklog_id);
 

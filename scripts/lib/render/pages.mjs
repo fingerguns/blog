@@ -15,6 +15,7 @@
 import { escHtml } from "../html.mjs";
 import { formatDayMonthYear, formatMbDate, readingMins, safeSlug, stripHtml, toETDate } from "./format.mjs";
 import { videoPosterUrlFromVideoUrl } from "../media-url.mjs";
+import { replyContextHtml } from "../indieweb.mjs";
 import {
   firstImageFromHtml,
   thinkingSnippet,
@@ -33,7 +34,6 @@ export const LIVE_TOKENS = {
   crumbDate: "__LIVE_CRUMB_DATE__",
   body: "__LIVE_BODY__",
   heading: "__LIVE_HEADING__",
-  postUrlJson: "__LIVE_POST_URL_JSON__",
   pager: "__LIVE_PAGER__",
   displayDate: "__LIVE_DISPLAY_DATE__",
   isoDate: "__LIVE_ISO_DATE__",
@@ -118,8 +118,8 @@ export function thinkingPermalinkParts(item, slug, detailContent, ctx, renderCtx
     slug: escHtml(slug),
     crumbIso: escHtml(iso),
     crumbDate: escHtml(formatMbDate(iso)),
-    body: `${detailContent ? `<div class="microblog-body">${detailContent}</div>` : ""}${thinkingUnfurlsHtml(item._text, renderCtx)}
-      ${thinkingPostMetaHtml(item, slug)}`,
+    body: `${replyContextHtml(item.in_reply_to)}${detailContent ? `<div class="microblog-body e-content">${detailContent}</div>` : ""}${thinkingUnfurlsHtml(item._text, renderCtx)}
+      ${thinkingPostMetaHtml(item, slug, "", { syndication: true })}`,
   };
 }
 
@@ -159,7 +159,6 @@ export function postPermalinkParts(p, newer, older, ctx) {
     isoDate: escHtml(toETDate(p)),
     readMins: String(readingMins(p.body_html)),
     body: bodyHtml,
-    postUrlJson: JSON.stringify(postUrl),
     pager: postPagerHtml(newer, older),
   };
 }

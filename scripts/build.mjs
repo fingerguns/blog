@@ -46,6 +46,7 @@ import {
   thinkingItemFromRow,
   thinkingListEntryHtml,
   thinkingPostMetaHtml,
+  thinkingFirstCardTitle,
   thinkingSlug,
   thinkingSnippet,
   thinkingUnfurlsHtml as thinkingUnfurlsHtmlShared,
@@ -55,9 +56,13 @@ import {
   formatMbDate,
   linkDomain,
   safeSlug,
+  stripHashtags,
   stripHtml,
   toETDate,
 } from "./lib/render/format.mjs";
+import { atomFeedXml, jsonFeed, newestFirst, FEED_ENTRY_LIMIT } from "./lib/feeds.mjs";
+import { replyContextHtml } from "./lib/indieweb.mjs";
+import { unfurlHit } from "./lib/link-unfurl.mjs";
 import {
   readingGridItemHtml as readingGridItemHtmlShared,
   readingGridMonthHtml,
@@ -858,48 +863,44 @@ function toIsoZ(p) {
   return d.toISOString();
 }
 
-// A Writing post page, its varying slots filled from postPermalinkParts().
-// The build also writes it once with LIVE_TOKENS in every slot, as the
-// template the live overlay fills (see scripts/lib/render/pages.mjs).
-function postPageHtml(v) {
-  return `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-${liveWatermarkMeta}
-    <title>${v.title}</title>
-    <script>(function(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t||'dark');}());</script>
-${v.og}
-    <link rel="icon" href="../../favicon.png" type="image/png" />
-    <link rel="apple-touch-icon" href="../../favicon.png" />
-    ${fontPreloadTag()}
-    <link rel="stylesheet" href="../../styles.css?v=${cssV}" />
-    <link
-      rel="alternate"
-      type="application/atom+xml"
-      title="${escHtml(site.title)}"
-      href="../../feed.xml"
-    />
-    <link rel="webmention" href="https://webmention.io/rommy.blog/webmention" />
-${gaSnippet}
-  </head>
-  <body>
-    <article class="post" data-slug="${v.slug}">
-      <a class="post-back" href="../../index.html" aria-label="Home">←</a>
-      <h1 class="post-title">${v.heading}</h1>
-      <time datetime="${v.isoDate}"><span>${v.displayDate}</span><span class="reading-time">${v.readMins} min read</span></time>
-      <div class="body">
-        ${v.body}
-      </div>
-${postAdminActionPanelHtml}
-      <section class="webmentions" id="webmentions" hidden aria-labelledby="wm-heading"></section>
+// The author of an entry, for microformats parsers (Bridgy, webmention
+// receivers, readers): a hidden h-card naming the site's owner. The visible
+// h-card is on the homepage (homeAuthorCardHtml).
+const authorCardHtml = `<a class="p-author h-card" href="${escHtml(site.url)}/" hidden>${escHtml(site.author)}</a>`;
+
+// One alternate link per feed, for the pages that name them in <head>.
+const FEED_LINKS = {
+  writing: { title: `Writing — ${site.title} (Atom)`, type: "application/atom+xml", href: "/feed.xml" },
+  thinking: { title: `Thinking — ${site.title} (Atom)`, type: "application/atom+xml", href: "/thinking/feed.xml" },
+  sharing: { title: `Sharing — ${site.title} (Atom)`, type: "application/atom+xml", href: "/sharing/feed.xml" },
+  all: { title: `${site.title}: everything (JSON Feed)`, type: "application/feed+json", href: "/feed.json" },
+};
+// Which feeds each archive names: its own section's, then the combined one.
+const ARCHIVE_FEEDS = { Writing: ["writing", "all"], Thinking: ["thinking", "all"], Sharing: ["sharing", "all"] };
+const feedLinkTags = (...keys) =>
+  keys
+    .map((k) => FEED_LINKS[k])
+    .map((f) => `    <link rel="alternate" type="${f.type}" title="${escHtml(f.title)}" href="${f.href}" />`)
+    .join("\n");
+
+// The homepage's representative h-card: who this site belongs to, for
+// IndieAuth, webmention receivers and readers. Hidden, since the page already
+// says so in its own words; the rel="me" links under Elsewhere complete it.
+const homeAuthorCardHtml = `      <p class="h-card" hidden><a class="u-url u-uid p-name" href="${escHtml(site.url)}/">${escHtml(site.author)}</a><data class="u-photo" value="${escHtml(site.url)}/favicon.png"></data></p>`;
+
+// Webmentions (likes, reposts, replies) for the page's h-entry, fetched from
+// webmention.io in the browser. Writing posts and Thinking notes share it; the
+// target is the entry's own u-url, so the live /_live/ templates need no slot.
+const webmentionsHtml = `      <section class="webmentions" id="webmentions" hidden aria-labelledby="wm-heading"></section>
       <script>(function(){
-        var url=${v.postUrlJson};
+        var u=document.querySelector('.h-entry .u-url');if(!u)return;
+        var url=u.href;
         // webmention.io relays attacker-controlled h-card fields (author.url,
         // m.url) — only ever assign them as href if they're http(s), so a
-        // crafted javascript: URI in a webmention can't run when clicked.
-        function safeHref(u){return /^https?:\/\//i.test(String(u||''))?u:'#';}
+        // crafted javascript: URI in a webmention can't run when clicked. The
+        // backslashes are doubled because this is a template literal: written
+        // singly they vanished, and the line became a comment that broke the script.
+        function safeHref(u){return /^https?:\\/\\//i.test(String(u||''))?u:'#';}
         fetch('https://webmention.io/api/mentions.jf2?target='+encodeURIComponent(url)+'&per-page=100&sort-by=published')
           .then(function(r){return r.json();})
           .then(function(d){
@@ -936,7 +937,45 @@ ${postAdminActionPanelHtml}
             }
             s.removeAttribute('hidden');
           }).catch(function(){});
-      }());</script>
+      }());</script>`;
+
+// A Writing post page, its varying slots filled from postPermalinkParts().
+// The build also writes it once with LIVE_TOKENS in every slot, as the
+// template the live overlay fills (see scripts/lib/render/pages.mjs).
+function postPageHtml(v) {
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+${liveWatermarkMeta}
+    <title>${v.title}</title>
+    <script>(function(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t||'dark');}());</script>
+${v.og}
+    <link rel="icon" href="../../favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="../../favicon.png" />
+    ${fontPreloadTag()}
+    <link rel="stylesheet" href="../../styles.css?v=${cssV}" />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="${escHtml(site.title)}"
+      href="../../feed.xml"
+    />
+    <link rel="webmention" href="https://webmention.io/rommy.blog/webmention" />
+${gaSnippet}
+  </head>
+  <body>
+    <article class="post h-entry" data-slug="${v.slug}">
+      <a class="u-url" href="/posts/${v.slug}/" hidden></a>${authorCardHtml}
+      <a class="post-back" href="../../index.html" aria-label="Home">←</a>
+      <h1 class="post-title p-name">${v.heading}</h1>
+      <time class="dt-published" datetime="${v.isoDate}"><span>${v.displayDate}</span><span class="reading-time">${v.readMins} min read</span></time>
+      <div class="body e-content">
+        ${v.body}
+      </div>
+${postAdminActionPanelHtml}
+${webmentionsHtml}
 ${v.pager}
       <a class="back-to-top" href="#">↑ Top</a>
       <footer class="site-footer">
@@ -1486,7 +1525,8 @@ const linksHtml = (links || [])
 
 // Folded rows under Elsewhere: a button with a caret that opens an indented
 // list of links (linkDrawersScript). `me` marks a link as one of my own
-// identities (rel="me"); `note` is a muted word after it.
+// identities (rel="me"); `note` is a muted word after it. `internal` is a
+// link on this site (a feed), opened in place rather than in a new tab.
 const linkDrawerHtml = (label, id, items) => `          <li class="link-list-drawer">
             <button type="button" class="link-drawer-toggle" aria-expanded="false" aria-controls="${id}">
               ${escHtml(label)}<span class="link-drawer-chevron" aria-hidden="true"></span>
@@ -1495,7 +1535,7 @@ const linkDrawerHtml = (label, id, items) => `          <li class="link-list-dra
 ${items
   .map(
     (it) => `              <li>
-                <a href="${escHtml(it.url)}" rel="${it.me ? "me noopener" : "noopener"}" target="_blank">${escHtml(it.label)}</a>${it.note ? ` <span class="link-drawer-note">(${escHtml(it.note)})</span>` : ""}
+                ${it.internal ? `<a href="${escHtml(it.url)}"${it.type ? ` type="${escHtml(it.type)}"` : ""}>${escHtml(it.label)}</a>` : `<a href="${escHtml(it.url)}" rel="${it.me ? "me noopener" : "noopener"}" target="_blank">${escHtml(it.label)}</a>`}${it.note ? ` <span class="link-drawer-note">(${escHtml(it.note)})</span>` : ""}
               </li>`
   )
   .join("\n")}
@@ -1506,6 +1546,10 @@ const linkDrawersHtml = [
   linkDrawerHtml("Feeds", "feeds-sublist", [
     { label: "Bluesky", url: "https://bsky.app/profile/rommy.nyc", me: true },
     { label: "Mastodon", url: "https://mas.to/@rommy", me: true },
+    { label: "Writing", url: FEED_LINKS.writing.href, type: FEED_LINKS.writing.type, note: "Atom", internal: true },
+    { label: "Thinking", url: FEED_LINKS.thinking.href, type: FEED_LINKS.thinking.type, note: "Atom", internal: true },
+    { label: "Sharing", url: FEED_LINKS.sharing.href, type: FEED_LINKS.sharing.type, note: "Atom", internal: true },
+    { label: "Everything", url: FEED_LINKS.all.href, type: FEED_LINKS.all.type, note: "JSON Feed", internal: true },
   ]),
   linkDrawerHtml("Other", "other-sublist", [
     { label: "rommy.gha.ly", url: "https://rommy.gha.ly/", note: "photography", me: true },
@@ -1634,18 +1678,14 @@ ${descriptionText ? `    <meta property="og:description" content="${escHtml(desc
     <link rel="apple-touch-icon" href="/favicon.png" />
     ${fontPreloadTag()}
     <link rel="stylesheet" href="styles.css?v=${cssV}" />
-    <link
-      rel="alternate"
-      type="application/atom+xml"
-      title="${escHtml(site.title)} (Atom)"
-      href="feed.xml"
-    />
+${feedLinkTags("writing", "thinking", "sharing", "all")}
     <link rel="webmention" href="https://webmention.io/rommy.blog/webmention" />
 ${gaSnippet}
   </head>
   <body>
     <main>
       <h1 class="site-title">${escHtml(site.title)}</h1>
+${homeAuthorCardHtml}
       <hr class="hr" />
 ${subtitleHtml}
 ${homeComposerHtml}
@@ -1726,6 +1766,74 @@ ${descriptionText ? `  <subtitle type="text">${escXml(descriptionText)}</subtitl
 </feed>
 `;
 
+// ── Section feeds ──────────────────────────────────────────────────────────
+// /feed.xml above is the Writing feed (summaries, as it always was). Thinking
+// and Sharing get feeds of their own, and /feed.json carries all three
+// sections, newest first. Each archive names its feed in a rel="alternate"
+// link (FEED_LINKS), and the homepage names them all.
+const writingFeedEntries = ordered.map((p) => {
+  const url = `${base}/posts/${safeSlug(p.slug)}/`;
+  return { id: url, url, title: p.title, published: toIsoZ(p), summary: p.summary || "", contentHtml: p.body_html || "" };
+});
+const thinkingFeedEntries = microblogItems.slice(0, FEED_ENTRY_LIMIT).map((item) => {
+  const url = `${base}/thinking/${thinkingSlug(item)}/`;
+  const published = new Date(item.date_published).toISOString();
+  const title =
+    thinkingSnippet(stripHtml(stripMediaMarkup(item.content_html)), 80) ||
+    thinkingFirstCardTitle(item._text, renderCtx) ||
+    formatMbDate(item.date_published);
+  const contentHtml = `${replyContextHtml(item.in_reply_to)}${item.content_html || ""}${thinkingUnfurlsHtml(item._text)}`;
+  return { id: url, url, title, published, contentHtml };
+});
+const sharingFeedEntries = orderedLinklog.slice(0, FEED_ENTRY_LIMIT).map((l) => {
+  const title = stripHashtags(l.title);
+  const unfurl = unfurlHit(linklogUnfurlCache[l.url] ?? null);
+  const source = unfurl?.siteName || linkDomain(l.url);
+  const contentHtml = `<p><a href="${escHtml(l.url)}">${escHtml(title)}</a>${source ? ` (${escHtml(source)})` : ""}</p>${
+    unfurl?.description ? `<blockquote><p>${escHtml(unfurl.description)}</p></blockquote>` : ""
+  }`;
+  return {
+    // A link's D1 id keeps its entry stable if its URL is corrected; the JSON
+    // fallback data has no ids, so there the URL itself stands in.
+    id: l.id != null ? `${base}/sharing/#link-${l.id}` : l.url,
+    url: l.url,
+    externalUrl: l.url,
+    title,
+    published: toIsoZ(l),
+    contentHtml,
+    tags: (l.tags || []).map((slug) => LINKLOG_TAG_LABELS[slug] || slug),
+  };
+});
+const thinkingFeedXml = atomFeedXml({
+  base,
+  title: `Thinking — ${site.title}`,
+  path: "/thinking/feed.xml",
+  alternatePath: "/thinking/",
+  subtitle: "Short notes and media",
+  author: site.author,
+  entries: thinkingFeedEntries,
+});
+const sharingFeedXml = atomFeedXml({
+  base,
+  title: `Sharing — ${site.title}`,
+  path: "/sharing/feed.xml",
+  alternatePath: "/sharing/",
+  subtitle: "Links worth reading",
+  author: site.author,
+  entries: sharingFeedEntries,
+});
+const allFeedJson = jsonFeed({
+  base,
+  title: site.title,
+  path: "/feed.json",
+  description: descriptionText,
+  author: site.author,
+  icon: `${base}/favicon.png`,
+  entries: [...writingFeedEntries, ...thinkingFeedEntries, ...sharingFeedEntries]
+    .sort(newestFirst)
+    .slice(0, FEED_ENTRY_LIMIT),
+});
+
 const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /admin/
@@ -1753,12 +1861,7 @@ ${ogPath === null ? "" : `    <meta property="og:url" content="${escHtml(site.ur
     ${fontPreloadTag()}
     <link rel="stylesheet" href="/styles.css?v=${cssV}" />
     <script>(function(){var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t||'dark');}());</script>
-    <link
-      rel="alternate"
-      type="application/atom+xml"
-      title="${escHtml(site.title)} (Atom)"
-      href="/feed.xml"
-    />
+${feedLinkTags(...(ARCHIVE_FEEDS[title] || ["writing", "all"]))}
 ${gaSnippet}
 ${extraHead}
   </head>
@@ -2095,7 +2198,7 @@ if(dateBtn&&datePanel){
 
 
 const writingPageHtml = `${archiveHead("Writing", sectionHeading("Writing", "h1", undefined, writingViewToggleHtml))}
-      <ol class="post-list" reversed${liveListAttrs("writing")}>
+      <ol class="post-list h-feed" reversed${liveListAttrs("writing")}>
 ${postListAllHtml}
       </ol>
 ${archiveFoot(writingViewToggleScript, { backToTop: true })}`;
@@ -2230,7 +2333,8 @@ const sharingViewToggleHtml = `<div class="view-toggle linklog-view-toggle" role
 
 const sharingPageHtml = `${archiveHead("Sharing", sectionHeading("Sharing", "h1", undefined, sharingViewToggleHtml))}
 ${linklogTagFilterHtml}
-      <div class="linklog-archive" data-live-groups="linklog">
+      <div class="linklog-archive h-feed" data-live-groups="linklog">
+      ${authorCardHtml}
 ${linklogAllHtml}
       </div>
 ${archiveFoot(linklogFilterScript + "\n" + linklogSwipeDeleteScript, { infiniteScroll: false, backToTop: true })}`;
@@ -2463,10 +2567,13 @@ ${v.og}
     <link rel="icon" href="/favicon.png" type="image/png" />
     ${fontPreloadTag()}
     <link rel="stylesheet" href="/styles.css?v=${cssV}" />
+    <link rel="alternate" type="application/atom+xml" title="Thinking — ${escHtml(site.title)}" href="/thinking/feed.xml" />
+    <link rel="webmention" href="https://webmention.io/rommy.blog/webmention" />
 ${gaSnippet}
   </head>
   <body>
-    <article class="post microblog-entry" data-slug="${v.slug}">
+    <article class="post microblog-entry h-entry" data-slug="${v.slug}">
+      ${authorCardHtml}
       <nav class="thinking-crumb" aria-label="Breadcrumb">
         <h1 class="site-title"><a href="/">${escHtml(site.title)}</a></h1>
         <div class="thinking-crumb-trail">
@@ -3125,7 +3232,8 @@ ${readingArchiveFoot}`;
 const microblogPageHtml = `${archiveHead("Thinking", sectionHeading("Thinking", "h1"))}
     <div class="thinking-views" data-view="list">
 ${thinkingArchiveToolbarHtml}
-      <div class="microblog-feed"${liveListAttrs("thinking")}>
+      <div class="microblog-feed h-feed"${liveListAttrs("thinking")}>
+      ${authorCardHtml}
 ${microblogEntriesHtml}
       </div>
       <div class="thinking-grid-wrap" data-live-groups="thinking-grid">
@@ -3263,6 +3371,11 @@ mkdirSync(outDir, { recursive: true });
 
 writeFileSync(join(outDir, "index.html"), indexHtml, "utf8");
 writeFileSync(join(outDir, "feed.xml"), feedXml, "utf8");
+writeFileSync(join(outDir, "feed.json"), allFeedJson, "utf8");
+mkdirSync(join(outDir, "thinking"), { recursive: true });
+writeFileSync(join(outDir, "thinking", "feed.xml"), thinkingFeedXml, "utf8");
+mkdirSync(join(outDir, "sharing"), { recursive: true });
+writeFileSync(join(outDir, "sharing", "feed.xml"), sharingFeedXml, "utf8");
 writeFileSync(join(outDir, "robots.txt"), robotsTxt, "utf8");
 writeFileSync(join(outDir, "sitemap.xml"), sitemapXml, "utf8");
 writeFileSync(join(outDir, "404.html"), notFoundPageHtml, "utf8");
@@ -3320,6 +3433,7 @@ for (const segment of Object.values(THINKING_FILTER_PATH)) {
 function thinkingPermalinkPageHtml(v) {
   return `${thinkingPostHead(v)}
       ${v.body}
+${webmentionsHtml}
 ${thinkingDeletePanelHtml}
 ${thinkingPostFoot}`;
 }

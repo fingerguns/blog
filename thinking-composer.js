@@ -362,7 +362,7 @@
     return data;
   }
 
-  async function callThinkingVideoAPI(apiUrl, pw, text, videoFile, videoPoster, onProgress) {
+  async function callThinkingVideoAPI(apiUrl, pw, text, videoFile, videoPoster, onProgress, replyTo) {
     var mimeType = resolveVideoMimeForUpload(videoFile);
     var initRes = await fetch(apiUrl, {
       method: "POST",
@@ -387,6 +387,7 @@
         fd.append("password", pw);
         fd.append("action", "thinking");
         fd.append("text", text);
+        if (replyTo) fd.append("in_reply_to", replyTo);
         fd.append("video", videoFile);
         if (videoPoster && videoPoster.poster) fd.append("video_poster", videoPoster.poster, "poster.jpg");
         if (videoPoster && videoPoster.frame) fd.append("video_frame", videoPoster.frame, "frame.jpg");
@@ -412,14 +413,16 @@
       password: pw,
       action: "thinking",
       text: text,
+      in_reply_to: replyTo || undefined,
       video_key: init.key,
       video_mime: init.mimeType,
     });
   }
 
-  async function callThinkingAPI(apiUrl, pw, text, photoFiles, blueskyPhotoFiles, audioFile, videoFile, videoPoster, onProgress) {
+  // `replyTo` is the URL the note answers ("" for none), sent as in_reply_to.
+  async function callThinkingAPI(apiUrl, pw, text, photoFiles, blueskyPhotoFiles, audioFile, videoFile, videoPoster, onProgress, replyTo) {
     if (videoFile) {
-      return callThinkingVideoAPI(apiUrl, pw, text, videoFile, videoPoster, onProgress);
+      return callThinkingVideoAPI(apiUrl, pw, text, videoFile, videoPoster, onProgress, replyTo);
     }
     var photos = Array.isArray(photoFiles) ? photoFiles.filter(Boolean) : photoFiles ? [photoFiles] : [];
     // Positional, one per photo: null means "no Bluesky copy needed" and is
@@ -434,6 +437,7 @@
       fd.append("password", pw);
       fd.append("action", "thinking");
       fd.append("text", text);
+      if (replyTo) fd.append("in_reply_to", replyTo);
       for (var i = 0; i < photos.length; i++) fd.append("photo", photos[i]);
       if (blueskyPhotos.some(Boolean)) {
         for (var j = 0; j < blueskyPhotos.length; j++) {
@@ -447,7 +451,7 @@
       if (!res.ok) throw new Error(data.error || "Request failed");
       return data;
     }
-    return postJson(apiUrl, { password: pw, action: "thinking", text: text });
+    return postJson(apiUrl, { password: pw, action: "thinking", text: text, in_reply_to: replyTo || undefined });
   }
 
   function thinkingUploadShowsProgress(videoFile, audioFile, photoFile) {
@@ -474,6 +478,7 @@
     return (
       '<form class="thinking-composer-form">' +
       '<label for="' + p + '-text">Thought</label>' +
+      '<input id="' + p + '-reply" class="thinking-reply-input" data-role="reply" type="url" inputmode="url" autocomplete="off" placeholder="In reply to (a post\'s URL)" aria-label="In reply to" hidden />' +
       '<textarea id="' + p + '-text" class="thinking-composer-text" placeholder="What\'s on your mind? (optional if you add photos, audio, or video)"></textarea>' +
       '<div class="thinking-photo-previews" data-role="previews" hidden></div>' +
       '<audio class="thinking-audio-preview" data-role="audio-preview" controls hidden></audio>' +
@@ -501,6 +506,10 @@
       '<div class="thinking-quote-tool">' +
       '<button type="button" class="thinking-photo-icon-btn thinking-quote-btn" data-role="quote" title="Quote selected text" aria-label="Quote selected text">' +
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 6H6.5A2.5 2.5 0 0 0 4 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9C9 17.9 10 15.6 10 12.6V6zm10 0h-3.5A2.5 2.5 0 0 0 14 8.5V13h4.2c0 2-1.1 3.4-3.2 4.1l.7 1.9c3.3-1.1 4.3-3.4 4.3-6.4V6z"></path></svg>' +
+      '</button></div>' +
+      '<div class="thinking-quote-tool">' +
+      '<button type="button" class="thinking-photo-icon-btn thinking-quote-btn" data-role="reply-toggle" title="Reply to a post elsewhere" aria-label="Reply to a post elsewhere" aria-pressed="false">' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 14 4 9l5-5"></path><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>' +
       '</button></div>' +
       '</div><div class="thinking-post-group">' +
       '<p class="thinking-char-count" data-role="count" aria-live="polite">0 / 300</p>' +
@@ -761,6 +770,24 @@
     textInput.addEventListener("input", updateCharCount);
     updateCharCount();
 
+    // Reply: the button shows a URL field above the text; an empty or hidden
+    // field means the note answers nothing.
+    var replyInput = q("reply");
+    var replyToggle = q("reply-toggle");
+    function setReplyOpen(open) {
+      replyInput.hidden = !open;
+      replyToggle.setAttribute("aria-pressed", open ? "true" : "false");
+      if (!open) replyInput.value = "";
+    }
+    replyToggle.addEventListener("click", function () {
+      var open = replyInput.hidden;
+      setReplyOpen(open);
+      if (open) replyInput.focus();
+    });
+    function replyUrl() {
+      return replyInput.hidden ? "" : replyInput.value.trim();
+    }
+
     var quoteBtn = q("quote");
     // Keep the textarea's selection when the button is pressed.
     quoteBtn.addEventListener("mousedown", function (e) { e.preventDefault(); });
@@ -1013,12 +1040,14 @@
           audioFile || null,
           videoFile || null,
           videoPoster,
-          onProgress
+          onProgress,
+          replyUrl()
         );
         hideProgress();
         var out = formatSaveStatus(result);
         showStatus(out.text, false, !out.warn, out.warn);
         textInput.value = "";
+        setReplyOpen(false);
         updateCharCount();
         clearMedia();
         onSaved(result);

@@ -37,6 +37,8 @@ import { serveMedia } from "./media.mjs";
 import { serveMapTile } from "./map-tiles.mjs";
 import { CONTACT_ACTIONS, handleContactAdmin, handleContactSubmit, handleInboundEmail } from "./contact.mjs";
 import { createR2PresignedPutUrl } from "./r2-presign.mjs";
+import { sendWebmentions } from "./webmention-send.mjs";
+import { httpUrl, hrefsInHtml, urlsInText } from "../scripts/lib/indieweb.mjs";
 import {
   isValidThinkingVideoPosterKey,
   thinkingVideoPosterKey,
@@ -846,6 +848,7 @@ async function parseRequest(request) {
       action: fd.get("action"),
       folder: String(fd.get("folder") || "writing"),
       text: String(fd.get("text") || ""),
+      in_reply_to: String(fd.get("in_reply_to") || ""),
       photos: photoEntries.slice(0, MAX_THINKING_PHOTOS),
       photo_bluesky_list: blueskyEntries.slice(0, MAX_THINKING_PHOTOS),
       // Back-compat single fields for other actions (e.g. upload-photo)
@@ -1187,6 +1190,13 @@ async function handleThinking(payload, db, cors, env, ctx) {
   if (text.length > 2000) {
     return json({ error: "Text must be 2000 characters or fewer" }, 400, cors);
   }
+  // A reply names the post it answers: shown above the note as u-in-reply-to
+  // and sent a webmention once the note is up. Only an http(s) URL is kept.
+  const rawInReplyTo = typeof payload.in_reply_to === "string" ? payload.in_reply_to.trim() : "";
+  const inReplyTo = httpUrl(rawInReplyTo);
+  if (rawInReplyTo && !inReplyTo) {
+    return json({ error: "In reply to must be a web address (https://…)" }, 400, cors);
+  }
   // Bluesky cross-post truncates at 300; admin shows a soft 300-char guide.
   // Quotes ("> " lines) are styled on rommy.blog only; the other platforms
   // get them as “curly quotes”, and alt text gets the words alone.
@@ -1321,9 +1331,10 @@ async function handleThinking(payload, db, cors, env, ctx) {
     }
     await dbRun(
       db,
-      `INSERT INTO thinking_posts (slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, bluesky_uri, mastodon_uri, location_label, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO thinking_posts (slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, bluesky_uri, mastodon_uri, location_label, created_at, in_reply_to)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(slug) DO UPDATE SET
+         in_reply_to = excluded.in_reply_to,
          text = excluded.text,
          media_url = excluded.media_url,
          media_alt = excluded.media_alt,
@@ -1345,9 +1356,13 @@ async function handleThinking(payload, db, cors, env, ctx) {
       blueskyUri,
       mastodonUrl,
       locationLabel || null,
-      nowIso
+      nowIso,
+      inReplyTo || null
     );
     await recordContentChange(db, CONTENT_KIND.THINKING, slug, "upsert");
+    // The note is live through the overlay from here, so a receiver that
+    // fetches it to verify the mention finds it.
+    ctx.waitUntil(sendWebmentions(postUrl, [inReplyTo, ...urlsInText(text)]));
     // Link cards, Spotify art and the photo's shape, ahead of the rebuild,
     // so the live copy of the note is the finished one.
     ctx.waitUntil(warmThinkingCaches(env, { text, mediaUrl, mediaType, mediaUrls: mediaType === "image" ? mediaUrls : [], contentHtml }));
@@ -2694,6 +2709,7 @@ async function handlePost(body, db, cors, env, ctx) {
     }
 
     const postUrl = `${SITE_URL}/posts/${slug}/`;
+    ctx.waitUntil(sendWebmentions(postUrl, hrefsInHtml(bodyHtml)));
     const { blueskyWarning, mastodonWarning } = await syndicateText(
       env,
       `New post: ${cleanTitle}\n\n${postUrl}`,
@@ -3385,6 +3401,11 @@ async function handleSharing(body, db, cors, env, ctx) {
         thinkingWarning = formatServiceWarning("Thinking", err?.message || "Could not add the link to Thinking.");
       }
     }
+    // The shared page hears of it from the link's Thinking note, the page on
+    // rommy.blog that carries the link.
+    if (thinkingSlug) {
+      ctx.waitUntil(sendWebmentions(`${SITE_URL}/thinking/${thinkingSlug}/`, [entry.url]));
+    }
 
     await triggerRebuild(env);
     return json(
@@ -3496,6 +3517,9 @@ async function handleEditPost(body, db, cors, env, ctx) {
       cleanSlug
     );
     await recordContentChange(db, CONTENT_KIND.POST, cleanSlug, "upsert");
+    // Re-sent on every edit, as the Webmention spec asks, so a page linked
+    // for the first time hears of it and one already mentioned sees the update.
+    ctx.waitUntil(sendWebmentions(`${SITE_URL}/posts/${cleanSlug}/`, hrefsInHtml(bodyHtml)));
 
     await triggerRebuild(env);
 

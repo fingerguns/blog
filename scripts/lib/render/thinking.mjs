@@ -21,6 +21,7 @@ import { thinkingSlugFromIso } from "../thinking-slug.mjs";
 import { formatMbDate, stripHtml, linkDomain } from "./format.mjs";
 import { fallbackUnfurlFromUrl, isUnfurlMiss, unfurlHit } from "../link-unfurl.mjs";
 import { sectionMoreLinkHtml } from "./section-more.mjs";
+import { replyContextHtml, syndicationHtml, syndicationLinks } from "../indieweb.mjs";
 
 export function firstImageFromHtml(html) {
   const m = String(html || "").match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -186,6 +187,8 @@ export function thinkingItemFromRow(p, ctx) {
     date_published: p.datetime,
     media_type: p.media_type || "",
     location_label: p.location_label || "",
+    syndication: syndicationLinks(p),
+    in_reply_to: p.in_reply_to || "",
   };
 }
 
@@ -254,7 +257,7 @@ export function renderThinkingHtml(thinking, ctx) {
   );
   const cards = thinkingUnfurlsHtml(thinking?.text, ctx);
   if (!inner && !cards) return "";
-  return `${inner ? `<div class="microblog-body">${inner}</div>` : ""}${cards}`;
+  return `${inner ? `<div class="microblog-body e-content">${inner}</div>` : ""}${cards}`;
 }
 
 export function hasThinking(thinking) {
@@ -277,8 +280,13 @@ export function thinkingPostLocationHtml(item) {
   return `<span class="post-meta-sep" aria-hidden="true">·</span><a class="post-location" href="${escHtml(mapsUrl)}" target="_blank" rel="noopener">${escHtml(label)}</a>`;
 }
 
-export function thinkingPostMetaHtml(item, slug, trailingHtml = "") {
-  return `<p class="post-meta"><time class="post-date" datetime="${escHtml(item.date_published)}"><a href="/thinking/${escHtml(slug)}/">${escHtml(formatMbDate(item.date_published))}</a></time>${thinkingPostLocationHtml(item)}${trailingHtml}</p>`;
+/**
+ * A note's date-and-place row. `syndication` adds "Also on Bluesky,
+ * Mastodon" (u-syndication) — on the permalink only, which is where Bridgy
+ * looks for it; in the lists it would repeat under every note.
+ */
+export function thinkingPostMetaHtml(item, slug, trailingHtml = "", { syndication = false } = {}) {
+  return `<p class="post-meta"><time class="post-date dt-published" datetime="${escHtml(item.date_published)}"><a class="u-url" href="/thinking/${escHtml(slug)}/">${escHtml(formatMbDate(item.date_published))}</a></time>${thinkingPostLocationHtml(item)}${syndication ? syndicationHtml(item.syndication) : ""}${trailingHtml}</p>`;
 }
 
 /**
@@ -291,8 +299,8 @@ export function thinkingPostMetaHtml(item, slug, trailingHtml = "") {
 export function homeThinkingItemHtml(thinking, item, ctx) {
   const meta = item ? thinkingPostMetaHtml(item, thinkingSlug(item), sectionMoreLinkHtml("Thinking", "/thinking/")) : "";
   return `          <li>
-            <div class="microblog-entry">
-              ${renderThinkingHtml(thinking, ctx)}
+            <div class="microblog-entry h-entry">
+              ${item ? replyContextHtml(item.in_reply_to) : ""}${renderThinkingHtml(thinking, ctx)}
               ${meta}
             </div>
           </li>`;
@@ -302,8 +310,8 @@ export function homeThinkingItemHtml(thinking, item, ctx) {
 export function thinkingListEntryHtml(item, ctx) {
   const slug = thinkingSlug(item);
   const kind = thinkingGridKind(item, ctx.spotifyThumbnails);
-  return `        <div class="microblog-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-date="${escHtml(thinkingDayET(item.date_published))}">
-          ${item.content_html ? `<div class="microblog-body">${item.content_html}</div>` : ""}${thinkingUnfurlsHtml(item._text, ctx)}
+  return `        <div class="microblog-entry h-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-date="${escHtml(thinkingDayET(item.date_published))}">
+          ${replyContextHtml(item.in_reply_to)}${item.content_html ? `<div class="microblog-body e-content">${item.content_html}</div>` : ""}${thinkingUnfurlsHtml(item._text, ctx)}
           ${thinkingPostMetaHtml(item, slug)}
         </div>`;
 }
