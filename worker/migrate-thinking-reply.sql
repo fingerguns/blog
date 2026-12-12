@@ -1,3 +1,6 @@
+-- Removed December 2026: nothing reads or writes this column any more. Kept
+-- as the record of what the live database holds.
+--
 -- A Thinking note can answer a post elsewhere: in_reply_to holds that post's
 -- URL, rendered as u-in-reply-to above the note and sent a webmention when the
 -- note is published. NULL for every other note.

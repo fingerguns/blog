@@ -61,7 +61,6 @@ import {
   toETDate,
 } from "./lib/render/format.mjs";
 import { atomFeedXml, jsonFeed, newestFirst, FEED_ENTRY_LIMIT } from "./lib/feeds.mjs";
-import { replyContextHtml } from "./lib/indieweb.mjs";
 import { unfurlHit } from "./lib/link-unfurl.mjs";
 import {
   readingGridItemHtml as readingGridItemHtmlShared,
@@ -1782,7 +1781,7 @@ const thinkingFeedEntries = microblogItems.slice(0, FEED_ENTRY_LIMIT).map((item)
     thinkingSnippet(stripHtml(stripMediaMarkup(item.content_html)), 80) ||
     thinkingFirstCardTitle(item._text, renderCtx) ||
     formatMbDate(item.date_published);
-  const contentHtml = `${replyContextHtml(item.in_reply_to)}${item.content_html || ""}${thinkingUnfurlsHtml(item._text)}`;
+  const contentHtml = `${item.content_html || ""}${thinkingUnfurlsHtml(item._text)}`;
   return { id: url, url, title, published, contentHtml };
 });
 const sharingFeedEntries = orderedLinklog.slice(0, FEED_ENTRY_LIMIT).map((l) => {

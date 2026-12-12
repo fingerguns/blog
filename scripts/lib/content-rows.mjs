@@ -7,7 +7,7 @@
 
 export const CONTENT_COLUMNS = {
   thinking:
-    "slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, location_label, bluesky_uri, mastodon_uri, in_reply_to",
+    "slug, text, media_url, media_alt, media_type, media_urls, content_html, datetime, location_label, bluesky_uri, mastodon_uri",
   post: "slug, title, summary, body_html, date, datetime, created_at, updated_at",
   reading: "id, ym, title, url, added_at, cover_url, author",
   favorite: "id, title, url, added_at, cover_url, author",
@@ -42,7 +42,6 @@ export const shapeThinkingRow = (r) => ({
   location_label: r.location_label || "",
   bluesky_uri: r.bluesky_uri || "",
   mastodon_uri: r.mastodon_uri || "",
-  in_reply_to: r.in_reply_to || "",
 });
 
 export const shapePostRow = (p) => ({

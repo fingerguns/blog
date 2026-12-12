@@ -101,7 +101,8 @@ CREATE TABLE IF NOT EXISTS thinking_posts (
   -- The Sharing link this note publishes (migrate-thinking-linklog.sql);
   -- NULL for every other note.
   linklog_id INTEGER,
-  -- The URL this note replies to (migrate-thinking-reply.sql); NULL otherwise.
+  -- Unused since December 2026, when the composer's Reply button was removed
+  -- (migrate-thinking-reply.sql); always NULL.
   in_reply_to TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_thinking_posts_linklog_id ON thinking_posts (linklog_id);
