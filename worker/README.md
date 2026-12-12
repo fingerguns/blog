@@ -67,7 +67,7 @@ Publish each new Sharing link as a Thinking note too (`linklog_id` on `thinking_
 wrangler d1 execute rommy-blog-db --file=migrate-thinking-linklog.sql --remote
 ```
 
-Let a Thinking note name the post it replies to (`in_reply_to` on `thinking_posts`, shown as u-in-reply-to and sent a webmention). Run it **before** deploying the code that reads it: the build and the live overlay select the column and fail without it:
+Let a Thinking note name the post it replies to (`in_reply_to` on `thinking_posts`). Already applied; the feature was removed in December 2026 and the column is no longer read or written:
 
 ```bash
 wrangler d1 execute rommy-blog-db --file=migrate-thinking-reply.sql --remote

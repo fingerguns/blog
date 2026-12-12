@@ -1,7 +1,7 @@
 /**
  * IndieWeb plumbing shared by the build, the live overlay and the Worker:
- * syndication links (u-syndication), reply context (u-in-reply-to) and
- * webmention endpoint discovery and target selection.
+ * syndication links (u-syndication) and webmention endpoint discovery and
+ * target selection.
  *
  * Pure and free of Node built-ins: the Worker bundles this file.
  */
@@ -58,25 +58,6 @@ export function syndicationHtml(links) {
     )
     .join(", ");
   return `<span class="post-meta-sep" aria-hidden="true">·</span><span class="post-syndication">Also on ${anchors}</span>`;
-}
-
-/** "example.com/some/post" — a URL shortened for display. */
-export function displayUrl(url) {
-  try {
-    const u = new URL(url);
-    const path = (u.pathname + u.search).replace(/\/$/, "");
-    const shown = `${u.hostname.replace(/^www\./, "")}${path}`;
-    return shown.length > 60 ? `${shown.slice(0, 59)}…` : shown;
-  } catch {
-    return String(url || "");
-  }
-}
-
-/** The line above a reply: what it answers, marked up as u-in-reply-to. */
-export function replyContextHtml(inReplyTo) {
-  const url = httpUrl(inReplyTo);
-  if (!url) return "";
-  return `<p class="reply-context">In reply to <a class="u-in-reply-to" href="${escHtml(url)}" target="_blank" rel="noopener">${escHtml(displayUrl(url))}</a></p>`;
 }
 
 // ─── Sending webmentions ─────────────────────────────────────────────────────

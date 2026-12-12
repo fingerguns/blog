@@ -1,5 +1,5 @@
 // Run with: npm test
-// IndieWeb markup and webmention plumbing: syndication links, reply context,
+// IndieWeb markup and webmention plumbing: syndication links,
 // the microformats classes on Thinking notes, endpoint discovery, the targets
 // a post notifies, and the section feeds.
 
@@ -12,7 +12,6 @@ import {
   endpointFromLinkHeader,
   hrefsInHtml,
   isPrivateHost,
-  replyContextHtml,
   syndicationHtml,
   syndicationLinks,
   urlsInText,
@@ -45,15 +44,6 @@ test("syndication links come only from URIs that are really there", () => {
   );
 });
 
-test("reply context is marked up as u-in-reply-to and refuses non-http URLs", () => {
-  assert.match(
-    replyContextHtml("https://example.com/2026/12/post/"),
-    /<p class="reply-context">In reply to <a class="u-in-reply-to" href="https:\/\/example\.com\/2026\/12\/post\/"[^>]*>example\.com\/2026\/12\/post<\/a><\/p>/
-  );
-  assert.equal(replyContextHtml("javascript:alert(1)"), "");
-  assert.equal(replyContextHtml(""), "");
-});
-
 const row = {
   slug: "2026-12-04-2130",
   text: "hello",
@@ -66,30 +56,25 @@ const row = {
   location_label: "",
   bluesky_uri: AT,
   mastodon_uri: "https://mas.to/@rommy/1",
-  in_reply_to: "https://example.com/post",
 };
 const ctx = { base: "https://rommy.blog", thinkingUnfurls: {}, spotifyThumbnails: {}, videoPosters: {} };
 
-test("a Thinking list entry is an h-entry with its URL, date, content and reply", () => {
+test("a Thinking list entry is an h-entry with its URL, date and content", () => {
   const html = thinkingListEntryHtml(thinkingItemFromRow(row, ctx), ctx);
   assert.match(html, /class="microblog-entry h-entry"/);
   assert.match(html, /class="microblog-body e-content"/);
   assert.match(html, /<time class="post-date dt-published" datetime="2026-12-05T02:30:00.000Z"><a class="u-url" href="\/thinking\/2026-12-04-2130\/">/);
   assert.doesNotMatch(html, /u-syndication/, "syndication links are for the permalink only");
-  assert.match(html, /class="u-in-reply-to" href="https:\/\/example\.com\/post"/);
-  assert.ok(html.indexOf("reply-context") < html.indexOf("e-content"), "the reply line comes before the note");
 });
 
 test("the Thinking permalink body and the homepage note carry the same markup", () => {
   const item = thinkingItemFromRow(row, ctx);
   const parts = thinkingPermalinkParts(item, row.slug, item.content_html, { base: ctx.base, siteTitle: "rommy.blog" }, ctx);
-  assert.match(parts.body, /u-in-reply-to/);
   assert.match(parts.body, /microblog-body e-content/);
   assert.match(parts.body, /class="u-syndication"[^>]*href="https:\/\/bsky\.app\/profile\/did:plc:abc123\/post\/3lxyz"/);
   assert.match(parts.body, /class="u-syndication"[^>]*href="https:\/\/mas\.to\/@rommy\/1"/);
   const home = homeThinkingItemHtml({ text: "hello" }, item, ctx);
   assert.match(home, /microblog-entry h-entry/);
-  assert.match(home, /u-in-reply-to/);
 });
 
 test("Writing and Sharing list items are h-entries", () => {

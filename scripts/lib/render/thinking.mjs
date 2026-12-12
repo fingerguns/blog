@@ -21,7 +21,7 @@ import { thinkingSlugFromIso } from "../thinking-slug.mjs";
 import { formatMbDate, stripHtml, linkDomain } from "./format.mjs";
 import { fallbackUnfurlFromUrl, isUnfurlMiss, unfurlHit } from "../link-unfurl.mjs";
 import { sectionMoreLinkHtml } from "./section-more.mjs";
-import { replyContextHtml, syndicationHtml, syndicationLinks } from "../indieweb.mjs";
+import { syndicationHtml, syndicationLinks } from "../indieweb.mjs";
 
 export function firstImageFromHtml(html) {
   const m = String(html || "").match(/<img[^>]+src=["']([^"']+)["']/i);
@@ -188,7 +188,6 @@ export function thinkingItemFromRow(p, ctx) {
     media_type: p.media_type || "",
     location_label: p.location_label || "",
     syndication: syndicationLinks(p),
-    in_reply_to: p.in_reply_to || "",
   };
 }
 
@@ -300,7 +299,7 @@ export function homeThinkingItemHtml(thinking, item, ctx) {
   const meta = item ? thinkingPostMetaHtml(item, thinkingSlug(item), sectionMoreLinkHtml("Thinking", "/thinking/")) : "";
   return `          <li>
             <div class="microblog-entry h-entry">
-              ${item ? replyContextHtml(item.in_reply_to) : ""}${renderThinkingHtml(thinking, ctx)}
+              ${renderThinkingHtml(thinking, ctx)}
               ${meta}
             </div>
           </li>`;
@@ -311,7 +310,7 @@ export function thinkingListEntryHtml(item, ctx) {
   const slug = thinkingSlug(item);
   const kind = thinkingGridKind(item, ctx.spotifyThumbnails);
   return `        <div class="microblog-entry h-entry" data-slug="${escHtml(slug)}" data-kind="${escHtml(kind)}" data-date="${escHtml(thinkingDayET(item.date_published))}">
-          ${replyContextHtml(item.in_reply_to)}${item.content_html ? `<div class="microblog-body e-content">${item.content_html}</div>` : ""}${thinkingUnfurlsHtml(item._text, ctx)}
+          ${item.content_html ? `<div class="microblog-body e-content">${item.content_html}</div>` : ""}${thinkingUnfurlsHtml(item._text, ctx)}
           ${thinkingPostMetaHtml(item, slug)}
         </div>`;
 }

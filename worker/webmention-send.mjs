@@ -1,6 +1,6 @@
 /**
  * Sending webmentions: when a Thinking note, Sharing link or Writing post
- * goes up, tell each page it links to (and the page a reply answers).
+ * goes up, tell each page it links to.
  * https://www.w3.org/TR/webmention/#sending-webmentions
  *
  * Runs in the background (ctx.waitUntil) after the content is saved and its

@@ -15,7 +15,6 @@
 import { escHtml } from "../html.mjs";
 import { formatDayMonthYear, formatMbDate, readingMins, safeSlug, stripHtml, toETDate } from "./format.mjs";
 import { videoPosterUrlFromVideoUrl } from "../media-url.mjs";
-import { replyContextHtml } from "../indieweb.mjs";
 import {
   firstImageFromHtml,
   thinkingSnippet,
@@ -118,7 +117,7 @@ export function thinkingPermalinkParts(item, slug, detailContent, ctx, renderCtx
     slug: escHtml(slug),
     crumbIso: escHtml(iso),
     crumbDate: escHtml(formatMbDate(iso)),
-    body: `${replyContextHtml(item.in_reply_to)}${detailContent ? `<div class="microblog-body e-content">${detailContent}</div>` : ""}${thinkingUnfurlsHtml(item._text, renderCtx)}
+    body: `${detailContent ? `<div class="microblog-body e-content">${detailContent}</div>` : ""}${thinkingUnfurlsHtml(item._text, renderCtx)}
       ${thinkingPostMetaHtml(item, slug, "", { syndication: true })}`,
   };
 }
