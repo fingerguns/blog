@@ -23,6 +23,7 @@ import { fontPreloadTag, applySiteFontToHtml, applySiteFontToCss } from "./lib/s
 import { sectionLabelHtml, sectionTipHtml } from "./lib/section-icons.mjs";
 import { sectionMoreLinkHtml } from "./lib/render/section-more.mjs";
 import { mergeReadingTabIntros } from "./lib/reading-tab-intros.mjs";
+import { changelogCalendarHtml } from "./lib/changelog-calendar.mjs";
 import { thinkingGridThumbUrl, upgradeSpotifyImageUrl, videoFrameUrlFromVideoUrl, videoPosterKeyFromVideoUrl } from "./lib/media-url.mjs";
 import { fetchLinkUnfurlResult, invalidateUnfurlMisses, unfurlCacheValue } from "./lib/link-unfurl.mjs";
 import { LINKLOG_TAG_LABELS } from "./lib/linklog-tags.mjs";
@@ -2546,6 +2547,7 @@ const changelogListHtml = changelogEntries.length > 0
 
 const changelogPageHtml = `${archiveHead("Changelog")}
       <p class="lead">This is the site's own commit history, generated straight from Git — every change to the code, published as it happens. Some entries are user-facing (a new page, a redesign); others are internal plumbing (a dependency bump, a CSS fix) that won't mean much unless you're curious how the site is built. See the <a href="/colophon/">colophon</a> for how it all fits together.</p>
+${changelogCalendarHtml(changelogEntries)}
       <ol class="post-list" reversed>
 ${changelogListHtml}
       </ol>

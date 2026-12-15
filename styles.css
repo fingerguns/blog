@@ -3581,3 +3581,126 @@ footer.site-footer code {
     transition: none;
   }
 }
+
+/* ── Changelog calendar ─────────────────────────────────────────────────────
+   One square per day of commits above the changelog list
+   (scripts/lib/changelog-calendar.mjs). The weeks are 1fr columns, so the
+   grid spans the page column and the squares grow or shrink with it, down to
+   7px; narrower than that (a phone) the view scrolls sideways instead, and
+   opens scrolled to its newest weeks. The month row uses the same columns so
+   its labels line up. Shades are the
+   text colour mixed into the raised surface, darker for busier days. */
+.changelog-calendar {
+  --cc-label: 2rem;
+  --cc-gap: clamp(1px, 0.45vw, 3px);
+  margin: 0 0 2.5rem;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.changelog-calendar .cc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
+}
+/* The total is an ordinary h2: the small capitals every section heading uses. */
+.changelog-calendar .cc-total {
+  margin: 0;
+}
+.changelog-calendar .cc-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.changelog-calendar .cc-year {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.changelog-calendar .cc-year:hover {
+  color: var(--link-hover);
+}
+.changelog-calendar .cc-year[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--thinking-delete-bg);
+}
+.changelog-calendar [hidden] {
+  display: none;
+}
+.changelog-calendar .changelog-calendar-view {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.changelog-calendar .cc-months,
+.changelog-calendar .cc-grid {
+  display: grid;
+  grid-template-columns: var(--cc-label) repeat(var(--weeks), minmax(7px, 1fr));
+  column-gap: var(--cc-gap);
+}
+.changelog-calendar .cc-months {
+  margin: 0 0 0.3rem;
+  line-height: 1;
+}
+.changelog-calendar .cc-months > span {
+  grid-row: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.changelog-calendar .cc-grid {
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  row-gap: var(--cc-gap);
+}
+/* Day names hang beside their row without making it taller than a square. */
+.changelog-calendar .cc-label {
+  height: 0;
+  align-self: center;
+  line-height: 0;
+  white-space: nowrap;
+}
+.changelog-calendar .cc-day {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 20%;
+  background: var(--surface);
+}
+.changelog-calendar .cc-day.cc-pad {
+  visibility: hidden;
+}
+.changelog-calendar .cc-day[data-level="1"] {
+  background: color-mix(in srgb, var(--text) 22%, var(--surface));
+}
+.changelog-calendar .cc-day[data-level="2"] {
+  background: color-mix(in srgb, var(--text) 42%, var(--surface));
+}
+.changelog-calendar .cc-day[data-level="3"] {
+  background: color-mix(in srgb, var(--text) 66%, var(--surface));
+}
+.changelog-calendar .cc-day[data-level="4"] {
+  background: var(--text);
+}
+.changelog-calendar .cc-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin: 0.6rem 0 0;
+}
+.changelog-calendar .cc-legend .cc-day {
+  width: 0.7rem;
+}
+.changelog-calendar .cc-legend .cc-day:first-of-type {
+  margin-left: 0.3rem;
+}
+.changelog-calendar .cc-legend .cc-day:last-of-type {
+  margin-right: 0.3rem;
+}
