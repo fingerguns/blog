@@ -78,8 +78,8 @@ test("the markup shows the past year first and hides the other views", () => {
   assert.match(html, /data-cc-show="past-year" aria-pressed="true">Past year</);
   assert.match(html, /data-cc-show="2026" aria-pressed="false">2026</);
   assert.match(html, /class="changelog-calendar-view" data-cc-view="2026" hidden/);
-  assert.match(html, /title="2 changes on Dec 12, 2026"/);
-  assert.match(html, /title="No changes on Dec 13, 2026"/);
+  assert.match(html, /data-tip="2 changes on Dec 12, 2026"/);
+  assert.match(html, /data-tip="No changes on Dec 13, 2026"/);
 });
 
 test("todayET is the New York date", () => {

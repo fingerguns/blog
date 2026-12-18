@@ -3597,6 +3597,7 @@ footer.site-footer code {
    its labels line up. Shades are the
    text colour mixed into the raised surface, darker for busier days. */
 .changelog-calendar {
+  position: relative;
   --cc-label: 2rem;
   --cc-gap: clamp(1px, 0.45vw, 3px);
   margin: 0 0 2.5rem;
@@ -3693,6 +3694,20 @@ footer.site-footer code {
 }
 .changelog-calendar .cc-day[data-level="4"] {
   background: var(--text);
+}
+/* The day's count, placed above the square under the pointer by the inline
+   script; it never takes the pointer itself, so moving along a row is smooth. */
+.changelog-calendar .cc-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 0.3rem 0.55rem;
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
 }
 .changelog-calendar .cc-legend {
   display: flex;

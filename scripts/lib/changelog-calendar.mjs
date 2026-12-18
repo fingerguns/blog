@@ -2,7 +2,7 @@
 // many commits landed that day (dates in ET, as the changelog list shows
 // them), one view for the past year and one per calendar year, switched by
 // the buttons above it. Built entirely at build time; the only script swaps
-// which view is visible.
+// which view is visible and shows a day's count above the square pointed at.
 import { escHtml } from "./html.mjs";
 
 const DAY_MS = 86400000;
@@ -134,7 +134,7 @@ function viewHtml(view, hidden) {
   const cells = view.days
     .map((d) =>
       d.shown
-        ? `<span class="cc-day" data-level="${d.level}" title="${escHtml(`${d.count ? changesText(d.count) : "No changes"} on ${longDate(d.date)}`)}"></span>`
+        ? `<span class="cc-day" data-level="${d.level}" data-tip="${escHtml(`${d.count ? changesText(d.count) : "No changes"} on ${longDate(d.date)}`)}"></span>`
         : `<span class="cc-day cc-pad"></span>`
     )
     .join("");
@@ -167,14 +167,30 @@ export function changelogCalendarHtml(entries, today = todayET()) {
         </div>
 ${views.map((v, i) => viewHtml(v, i > 0)).join("\n")}
         <p class="cc-legend" aria-hidden="true">Less ${legend} More</p>
+        <div class="cc-tip" aria-hidden="true" hidden></div>
       </section>
       <script>(function(){
 var s=document.querySelector('.changelog-calendar');if(!s)return;
 // On a screen too narrow for the whole year the view scrolls: start at the newest weeks.
 function toEnd(){s.querySelectorAll('.changelog-calendar-view:not([hidden])').forEach(function(v){v.scrollLeft=v.scrollWidth;});}
 toEnd();
+// A day's count, shown above its square on hover (or tap) the moment it's pointed at.
+var tip=s.querySelector('.cc-tip'),cur=null;
+function showTip(d){
+  if(d===cur)return;cur=d;
+  if(!d){tip.hidden=true;return;}
+  tip.textContent=d.getAttribute('data-tip');tip.hidden=false;
+  var r=d.getBoundingClientRect(),sr=s.getBoundingClientRect(),w=tip.offsetWidth;
+  var x=r.left+r.width/2-sr.left-w/2;
+  x=Math.max(0,Math.min(x,sr.width-w));
+  tip.style.left=x+'px';tip.style.top=(r.top-sr.top-tip.offsetHeight-6)+'px';
+}
+s.addEventListener('pointerover',function(e){showTip(e.target.closest('.cc-day[data-tip]'));});
+s.addEventListener('pointerleave',function(){showTip(null);});
+s.querySelectorAll('.changelog-calendar-view').forEach(function(v){v.addEventListener('scroll',function(){showTip(null);},{passive:true});});
 s.addEventListener('click',function(e){
   var b=e.target.closest('[data-cc-show]');if(!b)return;
+  showTip(null);
   var id=b.getAttribute('data-cc-show');
   s.querySelectorAll('[data-cc-show]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
   s.querySelectorAll('[data-cc-view]').forEach(function(x){x.hidden=x.getAttribute('data-cc-view')!==id;});
