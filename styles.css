@@ -2987,8 +2987,13 @@ html.thinking-lightbox-open {
    is 1px (as kottke's is) and thickens on hover, since its colour has
    nowhere further to go. Classed links inside running text (cards, photo
    tiles, hashtags) keep their own look. Lists, navigation and titles keep
-   the hairline, since where they sit already says they are links. */
+   the hairline, since where they sit already says they are links. The
+   /writing/ expanded view names its bodies separately: its own rule for
+   links in a feed entry (.post-list.is-feed .post-feed-entry a) is more
+   specific than .body a and drew them in --rule, almost invisible in the
+   dark theme. */
 .body a:not([class]),
+.post-list.is-feed .post-feed-entry .body a:not([class]),
 .post-list .microblog-body a:not([class]),
 .microblog-body a:not([class]) {
   text-decoration-color: currentColor;
@@ -2997,6 +3002,7 @@ html.thinking-lightbox-open {
   transition: color 0.15s ease, text-decoration-thickness 0.15s ease;
 }
 .body a:not([class]):hover,
+.post-list.is-feed .post-feed-entry .body a:not([class]):hover,
 .post-list .microblog-body a:not([class]):hover,
 .microblog-body a:not([class]):hover {
   text-decoration-color: currentColor;
