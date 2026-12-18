@@ -1870,7 +1870,8 @@ ${extraHead}
       <a class="post-back" href="/" aria-label="Home">←</a>
       ${headingHtml ?? `<h1>${escHtml(title)}</h1>`}`;
 
-// Back to top for the long archives (Thinking, Writing, Reading, Sharing).
+// Back to top for the long archives (Thinking, Writing, Reading, Sharing)
+// and the changelog.
 // Each archive ships whole in the first page load, so the list only ever grows
 // by scrolling; the button stays out of the way until the reader is more than
 // one screen down, then pins bottom-right.
@@ -2551,7 +2552,7 @@ ${changelogCalendarHtml(changelogEntries)}
       <ol class="post-list" reversed>
 ${changelogListHtml}
       </ol>
-${archiveFoot()}`;
+${archiveFoot("", { backToTop: true })}`;
 
 // A Thinking note's page, its varying slots filled from
 // thinkingPermalinkParts(); written once more with LIVE_TOKENS as the
